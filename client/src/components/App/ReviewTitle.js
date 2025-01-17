@@ -4,7 +4,7 @@ import { TextField } from '@mui/material';
 function ReviewTitle({ enteredTitle, handleTitleChange }) {
   return (
     <TextField
-      label="Enter your review title"
+      label="What do you have to say?"
       value={enteredTitle}
       onChange={handleTitleChange}
       fullWidth
