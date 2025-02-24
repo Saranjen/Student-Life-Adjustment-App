@@ -10,7 +10,7 @@ const Navbar = () => {
   const navigate = useNavigate(); // React Router Hook for Navigation
 
   return (
-    <AppBar position="static">
+    <AppBar position="fixed">
       <Container>
         <Toolbar>
           {/* Logo or Brand Name */}
@@ -26,13 +26,8 @@ const Navbar = () => {
           <Button color="inherit" onClick={() => navigate('/')}>
             Home
           </Button>
-
-          <Button color="inherit" onClick={() => navigate('/communications')}>
-            Communications
-          </Button>
-          <Button color="inherit" onClick={() => navigate('/group-study')}>
-            Group Study
-          </Button>
+          <Button color="inherit">About</Button>
+          <Button color="inherit">Contact</Button>
         </Toolbar>
       </Container>
     </AppBar>
