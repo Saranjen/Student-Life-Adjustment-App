@@ -1,18 +1,4 @@
 const buildingData = {
-  PAC: {
-    acronym: 'PAC',
-    name: 'Physical Activities Complex',
-    faculty: 'General UWaterloo',
-    pictureLink:
-      'https://athletics.uwaterloo.ca/images/2022/3/22/Photo_2021_08_16_1_10_47_PM.jpg?width=1600&height=900&mode=max',
-    features: [
-      'Fitness centre',
-      'Sports facilities',
-      'Washrooms',
-      'Food',
-      'Microwave',
-    ],
-  },
     PAC: {
         acronym: "PAC",
         name: "Physical Activities Complex",
@@ -25,11 +11,6 @@ const buildingData = {
             {id: 2, name: "Floor 2", path:"/PAC/Floor2"},
             {id: 3, name: "Floor 3", path:"/PAC/Floor3"}] 
     },
-
-  MC: {
-    acronym: 'MC',
-    name: 'Mathematics and Computer',
-  },
     MC: {
         acronym: "MC",
         name: "Mathematics and Computer",
@@ -46,11 +27,6 @@ const buildingData = {
             {id: 6, name: "Floor 6", path:"/MC/Floor6"},
             {id: 7, name: "Penthouse", path:"/MC/Penthouse"}] 
     },
-
-  SCH: {
-    acronym: 'SCH',
-    name: 'South Campus Hall',
-  },
     SCH: {
         acronym: "SCH",
         name: "South Campus Hall",
@@ -63,11 +39,6 @@ const buildingData = {
             {id: 2, name: "Floor 2", path:"/SCH/Floor2"},
             {id: 3, name: "Penthouse", path:"/SCH/Penthouse"}] 
     },
-
-  HH: {
-    acronym: 'HH',
-    name: 'Hagey Hall',
-  },
     HH: {
         acronym: "HH",
         name: "Hagey Hall",
