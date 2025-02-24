@@ -1,54 +1,52 @@
-import "../../mapstyles.css";
-import "leaflet/dist/leaflet.css";
+import '../../mapstyles.css';
+import 'leaflet/dist/leaflet.css';
 
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import { Icon, divIcon } from "leaflet";
-import MarkerClusterGroup from "react-leaflet-cluster";
-import { Grid } from "@mui/material";
+import {MapContainer, TileLayer, Marker, Popup, Tooltip} from 'react-leaflet';
+import {Icon, divIcon} from 'leaflet';
+import MarkerClusterGroup from 'react-leaflet-cluster';
+import {Grid} from '@mui/material';
 
-import { useNavigate } from "react-router-dom";
+import {useNavigate} from 'react-router-dom';
 
 function Map() {
-
-  const navigate = useNavigate();  // Initialize navigate function
-
+  const navigate = useNavigate(); // Initialize navigate function
 
   const markers = [
     {
       geocode: [43.472359, -80.546227],
-      popUp: "PAC",
-      path: "/PAC"
+      popUp: 'PAC',
+      path: '/PAC',
     },
     {
       geocode: [43.472032, -80.543865],
-      popUp: "MC",
-      path: "/MC"
+      popUp: 'MC',
+      path: '/MC',
     },
     {
       geocode: [43.469204, -80.5403],
-      popUp: "SCH",
-      path: "/SCH"
+      popUp: 'SCH',
+      path: '/SCH',
     },
     {
       geocode: [43.467915, -80.541663],
-      popUp: "HH",
-      path: "/HH"
+      popUp: 'HH',
+      path: '/HH',
     },
   ];
 
-  const handleMarkerClick = (buildingSlug) => {
+  const handleMarkerClick = buildingSlug => {
     navigate(`/${buildingSlug}`);
   };
 
   const customIcon = new Icon({
-    iconUrl: "https://cdn-icons-png.flaticon.com/512/1076/1076983.png",
+    iconUrl: 'https://cdn-icons-png.flaticon.com/512/1076/1076983.png',
     iconSize: [38, 38],
   });
 
-  const createCustomClusterIcon = (cluster) => {
+  const createCustomClusterIcon = cluster => {
     return new divIcon({
       html: `<div class="cluster-icon">${cluster.getChildCount()}</div>`,
-      className: "custom-marker-cluster",
+      className: 'custom-marker-cluster',
     });
   };
 
@@ -60,7 +58,7 @@ function Map() {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <TileLayer
-          attribution="bruh"
+          attribution="CartoDB VoyagerNoLabels"
           url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png'"
         />
 
@@ -68,15 +66,17 @@ function Map() {
           chunkedLoading
           iconCreateFunction={createCustomClusterIcon}
         >
-          {markers.map((marker) => (
-            <Marker 
-            position={marker.geocode} 
-            icon={customIcon}
-            key={marker.popUp}
-            eventHandlers={{
-              click: () => handleMarkerClick(marker.popUp),
-            }}>
+          {markers.map(marker => (
+            <Marker
+              position={marker.geocode}
+              icon={customIcon}
+              key={marker.popUp}
+              eventHandlers={{
+                click: () => handleMarkerClick(marker.popUp),
+              }}
+            >
               <Popup>{marker.popUp}</Popup>
+              <Tooltip sticky>{marker.popUp}</Tooltip>
             </Marker>
           ))}
         </MarkerClusterGroup>
