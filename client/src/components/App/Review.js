@@ -12,6 +12,7 @@ function Review() {
     'The Blind Side',
     'Hunger Games',
     'Titanic',
+    'Captain America: The Winter Soldier'
   ]);
   const [selectedMovie, setSelectedMovie] = useState('');
   const [enteredTitle, setEnteredTitle] = useState('');
