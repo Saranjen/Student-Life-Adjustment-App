@@ -1,7 +1,7 @@
 import "../../mapstyles.css";
 import "leaflet/dist/leaflet.css";
 
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Tooltip } from "react-leaflet";
 import { Icon, divIcon } from "leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import { Grid } from "@mui/material";
@@ -60,7 +60,7 @@ function Map() {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <TileLayer
-          attribution="bruh"
+          attribution="CartoDB VoyagerNoLabels"
           url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png'"
         />
 
@@ -77,6 +77,7 @@ function Map() {
               click: () => handleMarkerClick(marker.popUp),
             }}>
               <Popup>{marker.popUp}</Popup>
+              <Tooltip sticky>{marker.popUp}</Tooltip>
             </Marker>
           ))}
         </MarkerClusterGroup>
