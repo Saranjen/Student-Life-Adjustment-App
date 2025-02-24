@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {
   Typography,
   Button,
@@ -6,10 +6,12 @@ import {
   CardContent,
   CardActions,
   Grid,
+  Modal,
+  Box,
+  TextField,
 } from '@mui/material';
 import {styled} from '@mui/material/styles';
 
-// Styling for the cards
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
   boxShadow: '0 2px 5px rgba(0,0,0,0.1)',
@@ -27,14 +29,95 @@ const StyledButton = styled(Button)(({theme}) => ({
   },
 }));
 
-// Mock data for group studies
-const studyGroups = [
-  {id: 1, title: 'Calculus Study Group', subject: 'Mathematics', members: 5},
-  {id: 2, title: 'Chemistry Prep Team', subject: 'Chemistry', members: 3},
-  {id: 3, title: 'Physics Problem Solvers', subject: 'Physics', members: 4},
-];
+const modalStyle = {
+  position: 'absolute',
+  top: '50%',
+  left: '50%',
+  transform: 'translate(-50%, -50%)',
+  width: 400,
+  bgcolor: 'background.paper',
+  boxShadow: 24,
+  p: 4,
+};
+
+const CreateStudyGroupForm = ({open, handleClose, addStudyGroup}) => {
+  const [group, setGroup] = useState({title: '', subject: '', members: 1});
+
+  const handleChange = e => {
+    setGroup({...group, [e.target.name]: e.target.value});
+  };
+
+  const handleSubmit = e => {
+    e.preventDefault();
+    if (!group.title || !group.subject) return;
+    addStudyGroup(group);
+    setGroup({title: '', subject: '', members: 1});
+    handleClose();
+  };
+
+  return (
+    <Modal open={open} onClose={handleClose}>
+      <Box sx={modalStyle}>
+        <Typography variant="h6" gutterBottom>
+          Create New Study Group
+        </Typography>
+        <TextField
+          fullWidth
+          label="Group Title"
+          name="title"
+          value={group.title}
+          onChange={handleChange}
+          margin="dense"
+          required
+        />
+        <TextField
+          fullWidth
+          label="Subject"
+          name="subject"
+          value={group.subject}
+          onChange={handleChange}
+          margin="dense"
+          required
+        />
+        <TextField
+          fullWidth
+          label="Members"
+          type="number"
+          name="members"
+          value={group.members}
+          onChange={handleChange}
+          margin="dense"
+          inputProps={{min: 1}}
+        />
+        <StyledButton
+          variant="contained"
+          color="primary"
+          fullWidth
+          style={{marginTop: 10}}
+          onClick={handleSubmit}
+        >
+          Add Group
+        </StyledButton>
+      </Box>
+    </Modal>
+  );
+};
 
 const GroupStudy = () => {
+  const [studyGroups, setStudyGroups] = useState([
+    {id: 1, title: 'Calculus Study Group', subject: 'Mathematics', members: 5},
+    {id: 2, title: 'Chemistry Prep Team', subject: 'Chemistry', members: 3},
+    {id: 3, title: 'Physics Problem Solvers', subject: 'Physics', members: 4},
+  ]);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  const addStudyGroup = newGroup => {
+    setStudyGroups(prevGroups => [
+      ...prevGroups,
+      {id: prevGroups.length + 1, ...newGroup},
+    ]);
+  };
+
   return (
     <div>
       <Typography
@@ -51,6 +134,7 @@ const GroupStudy = () => {
             variant="contained"
             color="primary"
             style={{marginBottom: 20}}
+            onClick={() => setModalOpen(true)}
           >
             Create New Study Group
           </StyledButton>
@@ -82,6 +166,12 @@ const GroupStudy = () => {
           </Grid>
         ))}
       </Grid>
+
+      <CreateStudyGroupForm
+        open={modalOpen}
+        handleClose={() => setModalOpen(false)}
+        addStudyGroup={addStudyGroup}
+      />
     </div>
   );
 };
