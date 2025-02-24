@@ -38,10 +38,12 @@
     ],
     "plugins": [
       "prettier",
-      "cypress"
+      "cypress",
+      "jest"
     ],
     "env": {
-      "cypress/globals": true
+      "cypress/globals": true,
+      "jest": true
     },
     "rules": {
       "prettier/prettier": "warn"
