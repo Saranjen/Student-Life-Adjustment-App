@@ -43,7 +43,7 @@
     ],
     "env": {
       "cypress/globals": true,
-      "jest": true
+      "jest/globals": true
     },
     "rules": {
       "prettier/prettier": "warn"
@@ -68,6 +68,7 @@
     ]
   },
   "devDependencies": {
+    "@babel/plugin-proposal-private-property-in-object": "^7.21.11",
     "@babel/preset-env": "^7.21.5",
     "@babel/preset-react": "^7.18.6",
     "@testing-library/dom": "^9.2.0",
