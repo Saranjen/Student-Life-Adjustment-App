@@ -1,17 +1,12 @@
 import React, { StrictMode } from "react";
 import ReactDOM from "react-dom";
 import "./index.css";
-import App from "./components/App";
-
+import App from "./components/App/mainRouter";
 
 import * as serviceWorker from "./serviceWorker";
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-)
+root.render(<App />)
 
 // ReactDOM.render(
 //     <App />,
