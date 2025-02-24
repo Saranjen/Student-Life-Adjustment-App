@@ -1,8 +1,8 @@
 import '@testing-library/jest-dom';
 import {render, screen} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
-import BuildingPage from '../components/App/BuildingPage';
-import buildingData from '../components/App/buildingData';
+import BuildingPage from '../../components/App/BuildingPage';
+import buildingData from '../../components/App/buildingData';
 
 test.each(Object.entries(buildingData))(
   'renders correct name and acronym for each building',
