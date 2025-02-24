@@ -1,6 +1,6 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { Grid, Box } from '@mui/material';
+import {BrowserRouter as Router, Routes, Route} from 'react-router-dom';
+import {Grid, Box} from '@mui/material';
 import Navbar from '../Navigation/Navbar';
 import CommentSidebar from '../CommentSidebar/CommentSidebar';
 
@@ -17,7 +17,8 @@ function App() {
       <Navbar />
       <Grid container>
         {/* Sidebar Grid */}
-        <Grid item 
+        <Grid
+          item
           sx={{
             position: 'fixed',
             top: '64px', // Below Navbar (assuming Navbar is 64px tall)
@@ -28,14 +29,16 @@ function App() {
             display: 'flex',
             flexDirection: 'column',
             overflowY: 'auto',
-            padding: '0px', margin: "0px"
+            padding: '0px',
+            marginBottom: '50px',
           }}
         >
           <CommentSidebar />
         </Grid>
 
         {/* Main Content Grid */}
-        <Grid item 
+        <Grid
+          item
           sx={{
             marginLeft: '25%', // Offset to make room for the sidebar
             width: '75%', // Remaining width for content
