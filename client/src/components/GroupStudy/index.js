@@ -9,6 +9,9 @@ import {
   Modal,
   Box,
   TextField,
+  MenuItem,
+  FormControlLabel,
+  Checkbox,
 } from '@mui/material';
 import {styled} from '@mui/material/styles';
 
@@ -41,17 +44,35 @@ const modalStyle = {
 };
 
 const CreateStudyGroupForm = ({open, handleClose, addStudyGroup}) => {
-  const [group, setGroup] = useState({title: '', subject: '', members: 1});
+  const [group, setGroup] = useState({
+    title: '',
+    subject: '',
+    members: 1,
+    type: 'Quiet',
+    recurring: false,
+    ratings: [],
+  });
 
   const handleChange = e => {
-    setGroup({...group, [e.target.name]: e.target.value});
+    const {name, value, checked, type} = e.target;
+    setGroup(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+    }));
   };
 
   const handleSubmit = e => {
     e.preventDefault();
     if (!group.title || !group.subject) return;
     addStudyGroup(group);
-    setGroup({title: '', subject: '', members: 1});
+    setGroup({
+      title: '',
+      subject: '',
+      members: 1,
+      type: 'Quiet',
+      recurring: false,
+      ratings: [],
+    });
     handleClose();
   };
 
@@ -89,6 +110,29 @@ const CreateStudyGroupForm = ({open, handleClose, addStudyGroup}) => {
           margin="dense"
           inputProps={{min: 1}}
         />
+        <TextField
+          select
+          label="Type"
+          name="type"
+          value={group.type}
+          onChange={handleChange}
+          margin="dense"
+          fullWidth
+          required
+        >
+          <MenuItem value="Quiet">Quiet</MenuItem>
+          <MenuItem value="Discussion-Based">Discussion-Based</MenuItem>
+        </TextField>
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={group.recurring}
+              onChange={handleChange}
+              name="recurring"
+            />
+          }
+          label="Recurring Session"
+        />
         <StyledButton
           variant="contained"
           color="primary"
@@ -105,11 +149,36 @@ const CreateStudyGroupForm = ({open, handleClose, addStudyGroup}) => {
 
 const GroupStudy = () => {
   const [studyGroups, setStudyGroups] = useState([
-    {id: 1, title: 'Calculus Study Group', subject: 'Mathematics', members: 5},
-    {id: 2, title: 'Chemistry Prep Team', subject: 'Chemistry', members: 3},
-    {id: 3, title: 'Physics Problem Solvers', subject: 'Physics', members: 4},
+    {
+      id: 1,
+      title: 'Calculus Study Group',
+      subject: 'Mathematics',
+      members: 5,
+      type: 'Quiet',
+      recurring: true,
+      ratings: [4, 5],
+    },
+    {
+      id: 2,
+      title: 'Chemistry Prep Team',
+      subject: 'Chemistry',
+      members: 3,
+      type: 'Discussion-Based',
+      recurring: false,
+      ratings: [3, 4, 5],
+    },
+    {
+      id: 3,
+      title: 'Physics Problem Solvers',
+      subject: 'Physics',
+      members: 4,
+      type: 'Quiet',
+      recurring: true,
+      ratings: [5],
+    },
   ]);
   const [modalOpen, setModalOpen] = useState(false);
+  const [filter, setFilter] = useState('');
 
   const addStudyGroup = newGroup => {
     setStudyGroups(prevGroups => [
@@ -117,6 +186,12 @@ const GroupStudy = () => {
       {id: prevGroups.length + 1, ...newGroup},
     ]);
   };
+
+  const filteredGroups = filter
+    ? studyGroups.filter(group =>
+        group.subject.toLowerCase().includes(filter.toLowerCase()),
+      )
+    : studyGroups;
 
   return (
     <div>
@@ -128,6 +203,14 @@ const GroupStudy = () => {
       >
         Create or Join a Study Session
       </Typography>
+      <TextField
+        label="Filter by Subject"
+        variant="outlined"
+        value={filter}
+        onChange={e => setFilter(e.target.value)}
+        fullWidth
+        margin="normal"
+      />
       <Grid container spacing={3} style={{padding: '0 20px'}}>
         <Grid item xs={12}>
           <StyledButton
@@ -139,7 +222,7 @@ const GroupStudy = () => {
             Create New Study Group
           </StyledButton>
         </Grid>
-        {studyGroups.map(group => (
+        {filteredGroups.map(group => (
           <Grid item xs={12} sm={6} md={4} key={group.id}>
             <StyledCard>
               <CardContent>
@@ -155,6 +238,19 @@ const GroupStudy = () => {
                 </Typography>
                 <Typography variant="body2">
                   Members: {group.members}
+                </Typography>
+                <Typography variant="body2">Type: {group.type}</Typography>
+                <Typography variant="body2">
+                  Recurring: {group.recurring ? 'Yes' : 'No'}
+                </Typography>
+                <Typography variant="body2">
+                  Average Rating:{' '}
+                  {group.ratings.length
+                    ? (
+                        group.ratings.reduce((a, b) => a + b, 0) /
+                        group.ratings.length
+                      ).toFixed(1)
+                    : 'Not rated'}
                 </Typography>
               </CardContent>
               <CardActions>
