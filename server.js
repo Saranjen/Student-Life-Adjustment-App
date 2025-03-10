@@ -97,5 +97,29 @@ app.post("/api/getBuildingInfo", (req, res) => {
     connection.end();
 });
 
+app.post("/api/getBuildingGeocodes", (req, res) => {
+    let connection = mysql.createConnection(config);
+    const sql = `
+        SELECT building_acronym, latitude, longitude, path
+        FROM building_geocodes;
+      `;
+
+    connection.query(sql, (error, results, fields) => {
+        if (error) {
+            console.error(error.message);
+            return res.status(500).send({ error: error.message });
+        }
+        // Transform each row into a marker object
+        const markers = results.map((row) => ({
+            geocode: [parseFloat(row.latitude), parseFloat(row.longitude)],
+            popUp: row.building_acronym,
+            path: row.path,
+        }));
+        res.send({ markers });
+    });
+
+    connection.end();
+});
+
 app.listen(port, () => console.log(`Listening on port ${port}`)); //for the dev version
 //app.listen(port, '172.31.31.77'); //for the deployed version, specify the IP address of the server
