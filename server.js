@@ -40,24 +40,30 @@ app.post("/api/loadUserSettings", (req, res) => {
 
 app.post("/api/getBuildingInfo", (req, res) => {
     let connection = mysql.createConnection(config);
-    let sql = `
+    const sql = `
       SELECT 
         b.acronym,
         b.name,
         b.faculty,
         b.pictureLink,
-        b.features,
-        JSON_ARRAYAGG(
-          JSON_OBJECT(
-            'id', f.id,
-            'floor_number', f.floor_number,
-            'floor_name', f.floor_name,
-            'floor_path', f.floor_path
+        (
+          SELECT JSON_ARRAYAGG(bf.feature)
+          FROM building_features bf
+          WHERE bf.building_acronym = b.acronym
+        ) AS features,
+        (
+          SELECT JSON_ARRAYAGG(
+            JSON_OBJECT(
+              'id', f.id,
+              'floor_number', f.floor_number,
+              'floor_name', f.floor_name,
+              'floor_path', f.floor_path
+            )
           )
+          FROM building_floors f
+          WHERE f.building_acronym = b.acronym
         ) AS floors
-      FROM buildings b
-      LEFT JOIN building_floors f ON b.acronym = f.building_acronym
-      GROUP BY b.acronym;
+      FROM buildings b;
     `;
 
     connection.query(sql, (error, results, fields) => {
@@ -66,26 +72,22 @@ app.post("/api/getBuildingInfo", (req, res) => {
             return res.status(500).send({ error: error.message });
         }
 
-        // Convert MySQL row objects into usable arrays
+        // Parse the JSON aggregated columns into usable arrays
         const parsedResults = results.map((row) => {
-            // Safely parse features if it’s a JSON string
             if (typeof row.features === "string") {
                 try {
                     row.features = JSON.parse(row.features);
                 } catch (e) {
-                    row.features = []; // fallback if parsing fails
+                    row.features = [];
                 }
             }
-
-            // floors should already be a JSON string from JSON_ARRAYAGG, parse it
             if (typeof row.floors === "string") {
                 try {
                     row.floors = JSON.parse(row.floors);
                 } catch (e) {
-                    row.floors = []; // fallback if parsing fails
+                    row.floors = [];
                 }
             }
-
             return row;
         });
 
