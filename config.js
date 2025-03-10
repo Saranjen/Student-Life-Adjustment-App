@@ -1,9 +1,9 @@
 let config = {
-  host: 'localhost',
-  user: '',
-  port: '3306',
-  password: 'MSCI245-student',
-  database: ''
+    host: "localhost",
+    user: "sanandar",
+    port: "3306",
+    password: "MSCI245-student",
+    database: "sanandar",
 };
- 
+
 export default config;

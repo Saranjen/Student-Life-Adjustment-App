@@ -1,12 +1,12 @@
-import React, { StrictMode } from "react";
-import ReactDOM from "react-dom";
-import "./index.css";
-import App from "./components/App/mainRouter";
+import React, {StrictMode} from 'react';
+import ReactDOM from 'react-dom';
+import './index.css';
+import App from './components/App/mainRouter';
 
-import * as serviceWorker from "./serviceWorker";
+import * as serviceWorker from './serviceWorker';
 
-const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(<App />)
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
 
 // ReactDOM.render(
 //     <App />,
