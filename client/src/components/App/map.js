@@ -5,34 +5,33 @@ import {MapContainer, TileLayer, Marker, Popup, Tooltip} from 'react-leaflet';
 import {Icon, divIcon} from 'leaflet';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import {Grid} from '@mui/material';
+import {useState, useEffect} from 'react';
 
 import {useNavigate} from 'react-router-dom';
 
 function Map() {
-  const navigate = useNavigate(); // Initialize navigate function
+  const navigate = useNavigate();
+  const [markers, setMarkers] = useState([]);
 
-  const markers = [
-    {
-      geocode: [43.472359, -80.546227],
-      popUp: 'PAC',
-      path: '/PAC',
-    },
-    {
-      geocode: [43.472032, -80.543865],
-      popUp: 'MC',
-      path: '/MC',
-    },
-    {
-      geocode: [43.469204, -80.5403],
-      popUp: 'SCH',
-      path: '/SCH',
-    },
-    {
-      geocode: [43.467915, -80.541663],
-      popUp: 'HH',
-      path: '/HH',
-    },
-  ];
+  useEffect(() => {
+    const fetchMarkers = async () => {
+      try {
+        const response = await fetch('/api/getBuildingGeocodes', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+        });
+        const data = await response.json();
+        // Ensure data.markers exists before setting state
+        if (data && data.markers) {
+          setMarkers(data.markers);
+        }
+      } catch (error) {
+        console.error('Error fetching markers:', error);
+      }
+    };
+
+    fetchMarkers();
+  }, []);
 
   const handleMarkerClick = buildingSlug => {
     navigate(`/${buildingSlug}`);

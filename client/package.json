@@ -8,6 +8,7 @@
     "@emotion/styled": "^11.10.8",
     "@mui/material": "^5.12.3",
     "@mui/styled-engine-sc": "^5.12.0",
+    "firebase": "^11.4.0",
     "install": "^0.13.0",
     "leaflet": "^1.9.4",
     "mathjs": "^11.8.0",
@@ -29,7 +30,8 @@
     "test": "jest",
     "cypress": "cypress open",
     "lint": "eslint src",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "server": "nodemon ../server.js"
   },
   "eslintConfig": {
     "extends": [
