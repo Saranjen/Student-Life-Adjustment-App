@@ -1,0 +1,207 @@
+building_acronym,floor_id,floor_name,floor_path
+PAC,0,Basement,/PAC/Basement
+PAC,1,Floor 1,/PAC/Floor1
+PAC,2,Floor 2,/PAC/Floor2
+PAC,3,Floor 3,/PAC/Floor3
+MC,0,Floor 0,/MC/Basement
+MC,1,Floor 1,/MC/Floor1
+MC,2,Floor 2,/MC/Floor2
+MC,3,Floor 3,/MC/Floor3
+MC,4,Floor 4,/MC/Floor4
+MC,5,Floor 5,/MC/Floor5
+MC,6,Floor 6,/MC/Floor6
+MC,7,Penthouse,/MC/Penthouse
+SCH,0,Basement,/SCH/Basement
+SCH,1,Floor 1,/SCH/Floor1
+SCH,2,Floor 2,/SCH/Floor2
+SCH,3,Penthouse,/SCH/Penthouse
+HH,0,Basement,/HH/Basement
+HH,1,Floor 1,/HH/Floor1
+HH,2,Floor 2,/HH/Floor2
+HH,3,Floor 3,/HH/Floor3
+HH,4,Floor 4,/HH/Floor4
+AL,0,Basement,/AL/Basement
+AL,1,1st Floor,/AL/Floor1
+AL,2,2nd Floor,/AL/Floor2
+B1,0,Basement,/B1/Basement
+B1,1,1st Floor,/B1/Floor1
+B1,2,2nd Floor,/B1/Floor2
+B1,3,3rd Floor,/B1/Floor3
+B2,0,Basement,/B2/Basement
+B2,1,1st Floor,/B2/Floor1
+B2,2,2nd Floor,/B2/Floor2
+B2,3,3rd Floor,/B2/Floor3
+BMH,0,Basement,/BMH/Basement
+BMH,1,1st Floor,/BMH/Floor1
+BMH,2,2nd Floor,/BMH/Floor2
+BMH,3,3rd Floor,/BMH/Floor3
+C2,0,Basement,/C2/Basement
+C2,1,1st Floor,/C2/Floor1
+C2,2,2nd Floor,/C2/Floor2
+C2,3,3rd Floor,/C2/Floor3
+C2,4,4th Floor,/C2/Floor4
+CIF,1,1st Floor,/CIF/Floor1
+CPH,0,Basement,/CPH/Basement
+CPH,1,1st Floor,/CPH/Floor1
+CPH,2,2nd Floor,/CPH/Floor2
+CPH,3,3rd Floor,/CPH/Floor3
+CPH,4,4th Floor,/CPH/Floor4
+DC,0,Basement,/DC/Basement
+DC,1,1st Floor,/DC/Floor1
+DC,2,2nd Floor,/DC/Floor2
+DC,3,3rd Floor,/DC/Floor3
+DC,4,Penthouse,/DC/Penthouse
+DWE,0,Basement,/DWE/Basement
+DWE,1,Floor 1,/DWE/Floor1
+DWE,2,Floor 2,/DWE/Floor2
+DWE,3,Floor 3,/DWE/Floor3
+E2,0,Basement,/E2/Basement
+E2,1,Floor 1,/E2/Floor1
+E2,2,Floor 2,/E2/Floor2
+E2,3,Floor 3,/E2/Floor3
+E2,4,Floor 4,/E2/Floor4
+E3,0,Basement,/E3/Basement
+E3,1,Floor 1,/E3/Floor1
+E3,2,Floor 2,/E3/Floor2
+E3,3,Floor 3,/E3/Floor3
+E3,4,Floor 4,/E3/Floor4
+E5,1,Floor 1,/E5/Floor1
+E5,2,Floor 2,/E5/Floor2
+E5,3,Floor 3,/E5/Floor3
+E5,4,Floor 4,/E5/Floor4
+E5,5,Floor 5,/E5/Floor5
+E5,6,Floor 6,/E5/Floor6
+E6,1,Floor 1,/E6/Floor1
+E6,2,Floor 2,/E6/Floor2
+E6,3,Floor 3,/E6/Floor3
+E6,4,Floor 4,/E6/Floor4
+E6,5,Floor 5,/E6/Floor5
+E6,6,Floor 6,/E6/Floor6
+E7,1,Floor 1,/E7/Floor1
+E7,2,Floor 2,/E7/Floor2
+E7,3,Floor 3,/E7/Floor3
+E7,4,Floor 4,/E7/Floor4
+E7,5,Floor 5,/E7/Floor5
+E7,6,Floor 6,/E7/Floor6
+E7,7,Floor 7,/E7/Floor7
+EC1,1,Floor 1,/EC1/Floor1
+EC1,2,Floor 2,/EC1/Floor2
+EC2,1,Floor 1,/EC2/Floor1
+EC2,2,Floor 2,/EC2/Floor2
+EC2,3,Floor 3,/EC2/Floor3
+EC2,4,Floor 4,/EC2/Floor4
+EC3,1,Floor 1,/EC3/Floor1
+EC3,2,Floor 2,/EC3/Floor2
+EC4,1,Floor 1,/EC4/Floor1
+EC4,2,Floor 2,/EC4/Floor2
+EC5,1,Floor 1,/EC5/Floor1
+EC5,2,Floor 2,/EC5/Floor2
+EC5,3,Floor 3,/EC5/Floor3
+EC5,4,Floor 4,/EC5/Floor4
+ECH,1,First Floor,/ECH/Floor1
+ECH,2,Second Floor,/ECH/Floor2
+EIT,0,Basement,/EIT/Basement
+EIT,1,First Floor,/EIT/Floor1
+EIT,2,Second Floor,/EIT/Floor2
+EIT,3,Third Floor,/EIT/Floor3
+EIT,4,Fourth Floor,/EIT/Floor4
+EIT,5,Fifth Floor,/EIT/Floor5
+EIT,6,Sixth Floor,/EIT/Floor6
+EIT,7,Seventh Floor,/EIT/Floor7
+ERC,1,First Floor,/ERC/Floor1
+ERC,2,Second Floor,/ERC/Floor2
+ERC,3,Third Floor,/ERC/Floor3
+ESC,0,Basement,/ESC/Basement
+ESC,1,Floor 1,/ESC/Floor1
+ESC,2,Floor 2,/ESC/Floor2
+ESC,3,Floor 3,/ESC/Floor3
+ESC,4,Floor 4,/ESC/Floor4
+EV1,1,Floor 1,/EV1/Floor1
+EV1,2,Floor 2,/EV1/Floor2
+EV1,3,Floor 3,/EV1/Floor3
+EV1,4,Floor 4,/EV1/Floor4
+EV1,5,Floor 5,/EV1/Floor5
+EV2,1,Floor 1,/EV2/Floor1
+EV2,2,Floor 2,/EV2/Floor2
+EV2,3,Floor 3,/EV2/Floor3
+EV3,1,Floor 1,/EV3/Floor1
+EV3,2,Floor 2,/EV3/Floor2
+EV3,3,Floor 3,/EV3/Floor3
+EV3,4,Floor 4,/EV3/Floor4
+FED,1,Main Floor,/FED/MainFloor
+GH,1,Basement,/GH/Basement
+GH,2,First Floor,/GH/Floor1
+GH,3,Second Floor,/GH/Floor2
+HS,1,First Floor,/HS/Floor1
+HS,2,Second Floor,/HS/Floor2
+EXP,1,First Floor,/EXP/Floor1
+EXP,2,Second Floor,/EXP/Floor2
+EXP,3,Third Floor,/EXP/Floor3
+EXP,4,Fourth Floor,/EXP/Floor4
+DP,0,Basement,/DP/Basement
+DP,1,First Floor,/DP/Floor1
+DP,2,Second Floor,/DP/Floor2
+DP,3,Third Floor,/DP/Floor3
+DP,4,Fourth Floor,/DP/Floor4
+DP,5,Fifth Floor,/DP/Floor5
+DP,6,Sixth Floor,/DP/Floor6
+DP,7,Seventh Floor,/DP/Floor7
+DP,8,Eighth Floor,/DP/Floor8
+DP,9,Ninth Floor,/DP/Floor9
+DP,10,Tenth Floor,/DP/Floor10
+M3,0,Basement,/M3/Basement
+M3,1,First Floor,/M3/Floor1
+M3,2,Second Floor,/M3/Floor2
+M3,3,Third Floor,/M3/Floor3
+M3,4,Fourth Floor,/M3/Floor4
+ML,0,Basement,/ML/Basement
+ML,1,First Floor,/ML/Floor1
+ML,2,Second Floor,/ML/Floor2
+ML,3,Third Floor,/ML/Floor3
+NH,0,Basement,/NH/Basement
+NH,1,First Floor,/NH/Floor1
+NH,2,Second Floor,/NH/Floor2
+NH,3,Third Floor,/NH/Floor3
+NH,4,Fourth Floor,/NH/Floor4
+OPT,1,First Floor,/OPT/Floor1
+OPT,2,Second Floor,/OPT/Floor2
+OPT,3,Third Floor,/OPT/Floor3
+OPT,4,Fourth Floor,/OPT/Floor4
+PAS,1,First Floor,/PAS/Floor1
+PAS,2,Second Floor,/PAS/Floor2
+PAS,3,Third Floor,/PAS/Floor3
+PAS,4,Fourth Floor,/PAS/Floor4
+PAS,5,Fifth Floor,/PAS/Floor5
+PHY,0,Basement,/PHY/Basement
+PHY,1,First Floor,/PHY/Floor1
+PHY,2,Second Floor,/PHY/Floor2
+PHY,3,Third Floor,/PHY/Floor3
+PHY,4,Fourth Floor,/PHY/Floor4
+QNC,0,Concourse,/QNC/Concourse
+QNC,0.5,Mezzanine,/QNC/Mezzanine
+QNC,1,First Floor,/QNC/Floor1
+QNC,2,Second Floor,/QNC/Floor2
+QNC,3,Third Floor,/QNC/Floor3
+QNC,4,Fourth Floor,/QNC/Floor4
+QNC,5,Fifth Floor,/QNC/Floor5
+QNC,6,Sixth Floor,/QNC/Floor6
+RCH,1,First Floor,/RCH/Floor1
+RCH,2,Second Floor,/RCH/Floor2
+RCH,3,Third Floor,/RCH/Floor3
+SLC,0,Basement,/SLC/Basement
+SLC,1,First Floor,/SLC/Floor1
+SLC,2,Second Floor,/SLC/Floor2
+SLC,3,Third Floor,/SLC/Floor3
+STC,0,Basement,/STC/Basement
+STC,0.5,Mid-Level Basement,/STC/MidLevelBasement
+STC,1,First Floor,/STC/Floor1
+STC,2,Second Floor,/STC/Floor2
+STC,3,Third Floor,/STC/Floor3
+STC,4,Fourth Floor,/STC/Floor4
+STC,5,Fifth Floor,/STC/Floor5
+TC,0,Basement,/TC/Basement
+TC,1,First Floor,/TC/Floor1
+TC,2,Second Floor,/TC/Floor2
+TC,3,Third Floor,/TC/Floor3
+UC,0,Basement,/UC/Basement
+UC,1,First Floor,/UC/Floor1
