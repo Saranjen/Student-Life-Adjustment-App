@@ -1,0 +1,864 @@
+const buildingData = {
+  "PAC": {
+    "acronym": "PAC",
+    "name": "Physical Activities Complex",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://athletics.uwaterloo.ca/images/2022/3/22/Photo_2021_08_16_1_10_47_PM.jpg?width=1600&height=900&mode=max",
+    "features": [
+      "Fitness centre",
+      "Sports facilities",
+      "Washrooms",
+      "Food",
+      "Microwave"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/PAC/Basement" },
+      { "id": 1, "name": "Floor 1", "path": "/PAC/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/PAC/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/PAC/Floor3" }
+    ]
+  },
+  "MC": {
+    "acronym": "MC",
+    "name": "Mathematics and Computer",
+    "Faculty": "Math",
+    "Picture Link": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/WaterlooMathBuilding.jpg/1200px-WaterlooMathBuilding.jpg",
+    "features": [
+      "Computer Labs",
+      "Lecture Halls",
+      "W Store",
+      "Washrooms",
+      "Food",
+      "Microwaves"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Floor 0", "path": "/MC/Basement" },
+      { "id": 1, "name": "Floor 1", "path": "/MC/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/MC/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/MC/Floor3" },
+      { "id": 4, "name": "Floor 4", "path": "/MC/Floor4" },
+      { "id": 5, "name": "Floor 5", "path": "/MC/Floor5" },
+      { "id": 6, "name": "Floor 6", "path": "/MC/Floor6" },
+      { "id": 7, "name": "Penthouse", "path": "/MC/Penthouse" }
+    ]
+  },
+  "SCH": {
+    "acronym": "SCH",
+    "name": "South Campus Hall",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://theroadtoengineering.com/wp-content/uploads/2022/02/img_7626.jpg?w=739",
+    "features": [
+      "W Store",
+      "Washrooms",
+      "Food"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/SCH/Basement" },
+      { "id": 1, "name": "Floor 1", "path": "/SCH/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/SCH/Floor2" },
+      { "id": 3, "name": "Penthouse", "path": "/SCH/Penthouse" }
+    ]
+  },
+  "HH": {
+    "acronym": "HH",
+    "name": "Hagey Hall",
+    "Faculty": "Arts",
+    "Picture Link": "https://uwaterloo.ca/innovation60/sites/default/files/uploads/images/hageyhub_exterior-oct2016.jpeg",
+    "features": [
+      "Lecture Halls",
+      "Washrooms",
+      "Food"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/HH/Basement" },
+      { "id": 1, "name": "Floor 1", "path": "/HH/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/HH/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/HH/Floor3" },
+      { "id": 4, "name": "Floor 4", "path": "/HH/Floor4" }
+    ]
+  },
+  "AL": {
+    "acronym": "AL",
+    "name": "Arts Lecture Hall",
+    "Faculty": "Arts",
+    "Picture Link": "https://uwaterloo.ca/arts-and-letters/sites/ca.arts-and-letters/files/resize/uploads/images/al-sign-800-663x437.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/AL/Basement" },
+      { "id": 1, "name": "1st Floor", "path": "/AL/Floor1" },
+      { "id": 2, "name": "2nd Floor", "path": "/AL/Floor2" }
+    ]
+  },
+  "B1": {
+    "acronym": "B1",
+    "name": "Biology 1",
+    "Faculty": "Science",
+    "Picture Link": "https://uwaterloo.ca/future-graduate-students/sites/default/files/styles/large/public/uploads/images/faculty-of-science-banner-final.png?itok=U2Z_KBcQ",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/B1/Basement" },
+      { "id": 1, "name": "1st Floor", "path": "/B1/Floor1" },
+      { "id": 2, "name": "2nd Floor", "path": "/B1/Floor2" },
+      { "id": 3, "name": "3rd Floor", "path": "/B1/Floor3" }
+    ]
+  },
+  "B2": {
+    "acronym": "B2",
+    "name": "Biology 2",
+    "Faculty": "Science",
+    "Picture Link": "https://uwaterloo.ca/future-graduate-students/sites/default/files/styles/large/public/uploads/images/faculty-of-science-banner-final.png?itok=U2Z_KBcQ",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/B2/Basement" },
+      { "id": 1, "name": "1st Floor", "path": "/B2/Floor1" },
+      { "id": 2, "name": "2nd Floor", "path": "/B2/Floor2" },
+      { "id": 3, "name": "3rd Floor", "path": "/B2/Floor3" }
+    ]
+  },
+  "BMH": {
+    "acronym": "BMH",
+    "name": "B.C. Matthews Hall",
+    "Faculty": "Health",
+    "Picture Link": "https://uwaterloo.ca/health/sites/default/files/styles/large/public/uploads/images/ahs-expansion-750x375.jpg?itok=JgS056jM",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/BMH/Basement" },
+      { "id": 1, "name": "1st Floor", "path": "/BMH/Floor1" },
+      { "id": 2, "name": "2nd Floor", "path": "/BMH/Floor2" },
+      { "id": 3, "name": "3rd Floor", "path": "/BMH/Floor3" }
+    ]
+  },
+  "C2": {
+    "acronym": "C2",
+    "name": "Chemistry 2",
+    "Faculty": "Science",
+    "Picture Link": "https://gwc2.on.ca/wp-content/uploads/2018/01/UW_Bldg-1124x400.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/C2/Basement" },
+      { "id": 1, "name": "1st Floor", "path": "/C2/Floor1" },
+      { "id": 2, "name": "2nd Floor", "path": "/C2/Floor2" },
+      { "id": 3, "name": "3rd Floor", "path": "/C2/Floor3" },
+      { "id": 4, "name": "4th Floor", "path": "/C2/Floor4" }
+    ]
+  },
+  "CIF": {
+    "acronym": "CIF",
+    "name": "Columbia Icefield",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://athletics.uwaterloo.ca/images/2019/9/13/Completed_fieldhouse.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "1st Floor", "path": "/CIF/Floor1" }
+    ]
+  },
+  "CPH": {
+    "acronym": "CPH",
+    "name": "Carl A. Pollock Hall",
+    "Faculty": "Engineering",
+    "Picture Link": "https://uwaterloohistory.wordpress.com/wp-content/uploads/2014/03/carl_pollock_hall.jpg?w=1200",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/CPH/Basement" },
+      { "id": 1, "name": "1st Floor", "path": "/CPH/Floor1" },
+      { "id": 2, "name": "2nd Floor", "path": "/CPH/Floor2" },
+      { "id": 3, "name": "3rd Floor", "path": "/CPH/Floor3" },
+      { "id": 4, "name": "4th Floor", "path": "/CPH/Floor4" }
+    ]
+  },
+  "DC": {
+    "acronym": "DC",
+    "name": "Davis Centre",
+    "Faculty": "Math",
+    "Picture Link": "https://uwaterloohistory.wordpress.com/wp-content/uploads/2014/03/800px-uw_davis_centre.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/DC/Basement" },
+      { "id": 1, "name": "1st Floor", "path": "/DC/Floor1" },
+      { "id": 2, "name": "2nd Floor", "path": "/DC/Floor2" },
+      { "id": 3, "name": "3rd Floor", "path": "/DC/Floor3" },
+      { "id": 4, "name": "Penthouse", "path": "/DC/Penthouse" }
+    ]
+  },
+  "DWE": {
+    "acronym": "DWE",
+    "name": "Douglas Wright Engineering",
+    "Faculty": "Engineering",
+    "Picture Link": "https://upload.wikimedia.org/wikipedia/commons/7/75/Douglas_Wright_Engineering_Building_UWaterloo.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/DWE/Basement" },
+      { "id": 1, "name": "Floor 1", "path": "/DWE/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/DWE/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/DWE/Floor3" }
+    ]
+  },
+  "E2": {
+    "acronym": "E2",
+    "name": "Engineering 2",
+    "Faculty": "Engineering",
+    "Picture Link": "https://theroadtoengineering.com/wp-content/uploads/2020/09/e2.jpg?w=435",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/E2/Basement" },
+      { "id": 1, "name": "Floor 1", "path": "/E2/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/E2/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/E2/Floor3" },
+      { "id": 4, "name": "Floor 4", "path": "/E2/Floor4" }
+    ]
+  },
+  "E3": {
+    "acronym": "E3",
+    "name": "Engineering 3",
+    "Faculty": "Engineering",
+    "Picture Link": "https://lh5.googleusercontent.com/p/AF1QipMsFqDhLJmD90BMm4e1NINU8xIYgklI3TvG0Wvm=w408-h306-k-no",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/E3/Basement" },
+      { "id": 1, "name": "Floor 1", "path": "/E3/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/E3/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/E3/Floor3" },
+      { "id": 4, "name": "Floor 4", "path": "/E3/Floor4" }
+    ]
+  },
+  "E5": {
+    "acronym": "E5",
+    "name": "Engineering 5",
+    "Faculty": "Engineering",
+    "Picture Link": "https://images.adsttc.com/media/images/5fc0/5c33/63c0/17d6/2c00/10b7/newsletter/WaterlooEng5_E_LisaLogan_H04.jpg?1606442022",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Floor 1", "path": "/E5/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/E5/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/E5/Floor3" },
+      { "id": 4, "name": "Floor 4", "path": "/E5/Floor4" },
+      { "id": 5, "name": "Floor 5", "path": "/E5/Floor5" },
+      { "id": 6, "name": "Floor 6", "path": "/E5/Floor6" }
+    ]
+  },
+  "E6": {
+    "acronym": "E6",
+    "name": "Engineering 6",
+    "Faculty": "Engineering",
+    "Picture Link": "https://profbillanderson.com/wp-content/uploads/2020/11/eng_6.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Floor 1", "path": "/E6/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/E6/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/E6/Floor3" },
+      { "id": 4, "name": "Floor 4", "path": "/E6/Floor4" },
+      { "id": 5, "name": "Floor 5", "path": "/E6/Floor5" },
+      { "id": 6, "name": "Floor 6", "path": "/E6/Floor6" }
+    ]
+  },
+  "E7": {
+    "acronym": "E7",
+    "name": "Engineering 7",
+    "Faculty": "Engineering",
+    "Picture Link": "https://uwaterloo.ca/news/sites/ca.news/files/e7-story.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Floor 1", "path": "/E7/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/E7/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/E7/Floor3" },
+      { "id": 4, "name": "Floor 4", "path": "/E7/Floor4" },
+      { "id": 5, "name": "Floor 5", "path": "/E7/Floor5" },
+      { "id": 6, "name": "Floor 6", "path": "/E7/Floor6" },
+      { "id": 7, "name": "Floor 7", "path": "/E7/Floor7" }
+    ]
+  },
+  "EC1": {
+    "acronym": "EC1",
+    "name": "East Campus 1",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjDyl9pY7zkq4Hfx0TPLhOm-FDwfpemOWfIMwTbsELhHdQHvQD-7ChRk5S2xMcqGBwahhS9-1ToWkno5zi96gyOIrjntzx_nFjpggFwYtKVi0b4tCjQA3zvP58eTmoek-ZdGNhagOVqptU/s1600/DSC04056.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Floor 1", "path": "/EC1/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/EC1/Floor2" }
+    ]
+  },
+  "EC2": {
+    "acronym": "EC2",
+    "name": "East Campus 2",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://streetviewpixels-pa.googleapis.com/v1/thumbnail?panoid=_VWNYv1p4YHklX8SvuYKvg&cb_client=search.gws-prod.gps&w=408&h=240&yaw=287.53912&pitch=0&thumbfov=100",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Floor 1", "path": "/EC2/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/EC2/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/EC2/Floor3" },
+      { "id": 4, "name": "Floor 4", "path": "/EC2/Floor4" }
+    ]
+  },
+  "EC3": {
+    "acronym": "EC3",
+    "name": "East Campus 3",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://streetviewpixels-pa.googleapis.com/v1/thumbnail?panoid=i1PZvMnM7BOKgsChyTrmCw&cb_client=search.gws-prod.gps&w=408&h=240&yaw=172.06247&pitch=0&thumbfov=100",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Floor 1", "path": "/EC3/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/EC3/Floor2" }
+    ]
+  },
+  "EC4": {
+    "acronym": "EC4",
+    "name": "East Campus 4",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://lh5.googleusercontent.com/p/AF1QipMmJSMBgjjsh2tGK-3LxtRpFs4RyCEolFyYRaLL=w408-h306-k-no",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Floor 1", "path": "/EC4/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/EC4/Floor2" }
+    ]
+  },
+  "EC5": {
+    "acronym": "EC5",
+    "name": "East Campus 5",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://streetviewpixels-pa.googleapis.com/v1/thumbnail?panoid=QtJe0_r1Uc_OHG9EmC81ag&cb_client=search.gws-prod.gps&w=408&h=240&yaw=27.229105&pitch=0&thumbfov=100",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Washrooms",
+      "Food and Drink"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Floor 1", "path": "/EC5/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/EC5/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/EC5/Floor3" },
+      { "id": 4, "name": "Floor 4", "path": "/EC5/Floor4" }
+    ]
+  },
+  "ECH": {
+    "acronym": "ECH",
+    "name": "East Campus Hall",
+    "Faculty": "Arts",
+    "Picture Link": "https://streetviewpixels-pa.googleapis.com/v1/thumbnail?panoid=snq0TaITfMqgiH6DN7Slkg&cb_client=search.gws-prod.gps&w=408&h=240&yaw=78.60789&pitch=0&thumbfov=100",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "First Floor", "path": "/ECH/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/ECH/Floor2" }
+    ]
+  },
+  "EIT": {
+    "acronym": "EIT",
+    "name": "Centre for Environmental & Information Technology",
+    "Faculty": "Science",
+    "Picture Link": "https://uwaterloo.ca/support/sites/default/files/styles/uw_is_media_medium/public/uploads/images/md-eit.png?itok=sSQD8YzS",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/EIT/Basement" },
+      { "id": 1, "name": "First Floor", "path": "/EIT/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/EIT/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/EIT/Floor3" },
+      { "id": 4, "name": "Fourth Floor", "path": "/EIT/Floor4" },
+      { "id": 5, "name": "Fifth Floor", "path": "/EIT/Floor5" },
+      { "id": 6, "name": "Sixth Floor", "path": "/EIT/Floor6" },
+      { "id": 7, "name": "Seventh Floor", "path": "/EIT/Floor7" }
+    ]
+  },
+  "ERC": {
+    "acronym": "ERC",
+    "name": "Energy Research Centre",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://lh5.googleusercontent.com/p/AF1QipOefUsRM_PiKXaXDUV1oEYqYRpg8dycyYXqHE0o=w408-h306-k-no",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "First Floor", "path": "/ERC/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/ERC/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/ERC/Floor3" }
+    ]
+  },
+  "ESC": {
+    "acronym": "ESC",
+    "name": "Earth Sciences & Chemistry 1",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://pbs.twimg.com/media/C7PGbjJX4AApbvK.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/ESC/Basement" },
+      { "id": 1, "name": "Floor 1", "path": "/ESC/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/ESC/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/ESC/Floor3" },
+      { "id": 4, "name": "Floor 4", "path": "/ESC/Floor4" }
+    ]
+  },
+  "EV1": {
+    "acronym": "EV1",
+    "name": "Environment 1",
+    "Faculty": "Environment",
+    "Picture Link": "https://lh5.googleusercontent.com/p/AF1QipMZ708MU74Bjo4urKBNQ7-6LM_9kkHOBuH_WYsG=w408-h306-k-no",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Floor 1", "path": "/EV1/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/EV1/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/EV1/Floor3" },
+      { "id": 4, "name": "Floor 4", "path": "/EV1/Floor4" },
+      { "id": 5, "name": "Floor 5", "path": "/EV1/Floor5" }
+    ]
+  },
+  "EV2": {
+    "acronym": "EV2",
+    "name": "Environment 2",
+    "Faculty": "Environment",
+    "Picture Link": "https://www.aet98.com/app/uploads/2020/01/UofW-EV3-1024x678.jpeg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Floor 1", "path": "/EV2/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/EV2/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/EV2/Floor3" }
+    ]
+  },
+  "EV3": {
+    "acronym": "EV3",
+    "name": "Environment 3",
+    "Faculty": "Environment",
+    "Picture Link": "https://uwaterloo.ca/environment/sites/default/files/styles/large/public/uploads/images/ev3_1.png?itok=9pHCechz",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Floor 1", "path": "/EV3/Floor1" },
+      { "id": 2, "name": "Floor 2", "path": "/EV3/Floor2" },
+      { "id": 3, "name": "Floor 3", "path": "/EV3/Floor3" },
+      { "id": 4, "name": "Floor 4", "path": "/EV3/Floor4" }
+    ]
+  },
+  "FED": {
+    "acronym": "FED",
+    "name": "Federation Hall",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://uwaterloo.ca/industrial-organizational-psychology-student-conference/sites/default/files/uploads/images/fedhall.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Main Floor", "path": "/FED/MainFloor" }
+    ]
+  },
+  "GH": {
+    "acronym": "GH",
+    "name": "Graduate House",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://www.historicwaterloo.ca/images/universityofwaterloosouthcampus_400.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "Basement", "path": "/GH/Basement" },
+      { "id": 2, "name": "First Floor", "path": "/GH/Floor1" },
+      { "id": 3, "name": "Second Floor", "path": "/GH/Floor2" }
+    ]
+  },
+  "HS": {
+    "acronym": "HS",
+    "name": "Health Services",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://kmai.com/images/2019/02/sm/UofW_Health_Services_Building_6@2x.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "First Floor", "path": "/HS/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/HS/Floor2" }
+    ]
+  },
+  "EXP": {
+    "acronym": "EXP",
+    "name": "HLTH Expansion Building",
+    "Faculty": "Health",
+    "Picture Link": "https://uwaterloo.ca/health/sites/default/files/uploads/images/building-sept-750x485.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "First Floor", "path": "/EXP/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/EXP/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/EXP/Floor3" },
+      { "id": 4, "name": "Fourth Floor", "path": "/EXP/Floor4" }
+    ]
+  },
+  "DP": {
+    "acronym": "DP",
+    "name": "Dana Porter Arts Library",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS3y5g9ABVj_wVGCDIb6peTgIG5PbujQdFyNA&s",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/DP/Basement" },
+      { "id": 1, "name": "First Floor", "path": "/DP/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/DP/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/DP/Floor3" },
+      { "id": 4, "name": "Fourth Floor", "path": "/DP/Floor4" },
+      { "id": 5, "name": "Fifth Floor", "path": "/DP/Floor5" },
+      { "id": 6, "name": "Sixth Floor", "path": "/DP/Floor6" },
+      { "id": 7, "name": "Seventh Floor", "path": "/DP/Floor7" },
+      { "id": 8, "name": "Eighth Floor", "path": "/DP/Floor8" },
+      { "id": 9, "name": "Ninth Floor", "path": "/DP/Floor9" },
+      { "id": 10, "name": "Tenth Floor", "path": "/DP/Floor10" }
+    ]
+  },
+  "M3": {
+    "acronym": "M3",
+    "name": "Mathematics 3",
+    "Faculty": "Math",
+    "Picture Link": "https://uwaterloo.ca/scholar/sites/ca.scholar/files/styles/os_news_full/public/vavasis/files/m3.jpg?m=1574325156&itok=IYKIpNYE",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/M3/Basement" },
+      { "id": 1, "name": "First Floor", "path": "/M3/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/M3/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/M3/Floor3" },
+      { "id": 4, "name": "Fourth Floor", "path": "/M3/Floor4" }
+    ]
+  },
+  "ML": {
+    "acronym": "ML",
+    "name": "Modern Languages",
+    "Faculty": "Arts",
+    "Picture Link": "https://uwaterloo.ca/germanic-slavic-studies/sites/default/files/uploads/images/modernlanguages.png",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/ML/Basement" },
+      { "id": 1, "name": "First Floor", "path": "/ML/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/ML/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/ML/Floor3" }
+    ]
+  },
+  "NH": {
+    "acronym": "NH",
+    "name": "Needles Hall",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://images.ctfassets.net/f961euff6em5/24VdfAJBoUA0S8YEUA2MwW/08f9166f92f8368fb782b6ec00e2c07b/161005-Waterloo-028a.jpg?w=3200",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/NH/Basement" },
+      { "id": 1, "name": "First Floor", "path": "/NH/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/NH/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/NH/Floor3" },
+      { "id": 4, "name": "Fourth Floor", "path": "/NH/Floor4" }
+    ]
+  },
+  "OPT": {
+    "acronym": "OPT",
+    "name": "Optometry",
+    "Faculty": "Health",
+    "Picture Link": "https://images.squarespace-cdn.com/content/v1/55a4179de4b0993b2e42f27d/1449247813273-9WB0ZIXQG3EJVNKWTAQZ/OPTOMETRY+01.jpg?format=1000w",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "First Floor", "path": "/OPT/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/OPT/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/OPT/Floor3" },
+      { "id": 4, "name": "Fourth Floor", "path": "/OPT/Floor4" }
+    ]
+  },
+  "PAS": {
+    "acronym": "PAS",
+    "name": "Psychology, Anthropology, and Sociology",
+    "Faculty": "Arts",
+    "Picture Link": "https://uwaterloo.ca/anthropology/sites/default/files/uploads/images/Laurier-Waterloo_16.jpg",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "First Floor", "path": "/PAS/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/PAS/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/PAS/Floor3" },
+      { "id": 4, "name": "Fourth Floor", "path": "/PAS/Floor4" },
+      { "id": 5, "name": "Fifth Floor", "path": "/PAS/Floor5" }
+    ]
+  },
+  "PHY": {
+    "acronym": "PHY",
+    "name": "Physics",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://uwaterloo.ca/physics-astronomy/sites/default/files/styles/large/public/uploads/images/physics_building_in_summer.jpg?itok=0FPQtUnQ",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/PHY/Basement" },
+      { "id": 1, "name": "First Floor", "path": "/PHY/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/PHY/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/PHY/Floor3" },
+      { "id": 4, "name": "Fourth Floor", "path": "/PHY/Floor4" }
+    ]
+  },
+  "QNC": {
+    "acronym": "QNC",
+    "name": "Quantum Nano Centre",
+    "Faculty": "Science",
+    "Picture Link": "https://images.adsttc.com/media/images/5295/3eab/e8e4/4e80/9a00/000c/large_jpg/1._South_west_view_copyright_Doublespace_Photography.jpg?1385512594",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Concourse", "path": "/QNC/Concourse" },
+      { "id": 0.5, "name": "Mezzanine", "path": "/QNC/Mezzanine" },
+      { "id": 1, "name": "First Floor", "path": "/QNC/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/QNC/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/QNC/Floor3" },
+      { "id": 4, "name": "Fourth Floor", "path": "/QNC/Floor4" },
+      { "id": 5, "name": "Fifth Floor", "path": "/QNC/Floor5" },
+      { "id": 6, "name": "Sixth Floor", "path": "/QNC/Floor6" }
+    ]
+  },
+  "RCH": {
+    "acronym": "RCH",
+    "name": "J.R. Coutts Engineering Lecture Hall",
+    "Faculty": "Engineering",
+    "Picture Link": "https://www.arcgis.com/sharing/rest/content/items/8c39866c8b3249d4bb6670f639181b48/info/thumbnail/ago_downloaded.jpg?w=800",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 1, "name": "First Floor", "path": "/RCH/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/RCH/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/RCH/Floor3" }
+    ]
+  },
+  "SLC": {
+    "acronym": "SLC",
+    "name": "Student Life Centre",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://www.csparch.com/wp-content/uploads/2021/11/1.-Waterloo-SLC-497x308.png",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/SLC/Basement" },
+      { "id": 1, "name": "First Floor", "path": "/SLC/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/SLC/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/SLC/Floor3" }
+    ]
+  },
+  "STC": {
+    "acronym": "STC",
+    "name": "Science Teaching Complex",
+    "Faculty": "Science",
+    "Picture Link": "https://images.squarespace-cdn.com/content/v1/5a6a4f5ae45a7c05292b69eb/1520006605209-78PFA7UHMZYTD5I2EQD8/20171018_143343_HDR-No+Trash+2.jpg?format=1500w",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/STC/Basement" },
+      { "id": 0.5, "name": "Mid-Level Basement", "path": "/STC/MidLevelBasement" },
+      { "id": 1, "name": "First Floor", "path": "/STC/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/STC/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/STC/Floor3" },
+      { "id": 4, "name": "Fourth Floor", "path": "/STC/Floor4" },
+      { "id": 5, "name": "Fifth Floor", "path": "/STC/Floor5" }
+    ]
+  },
+  "TC": {
+    "acronym": "TC",
+    "name": "William M. Tatham Centre",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://uwaterloo.ca/hire/sites/default/files/uploads/images/our-facility-social-listing-image-2024-04-12.png",
+    "features": [
+      "Accessible Entrances",
+      "Elevators",
+      "Food and Drink",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/TC/Basement" },
+      { "id": 1, "name": "First Floor", "path": "/TC/Floor1" },
+      { "id": 2, "name": "Second Floor", "path": "/TC/Floor2" },
+      { "id": 3, "name": "Third Floor", "path": "/TC/Floor3" }
+    ]
+  },
+  "UC": {
+    "acronym": "UC",
+    "name": "University Club",
+    "Faculty": "General UWaterloo",
+    "Picture Link": "https://uwaterloo.ca/daily-bulletin/sites/default/files/uploads/images/0829universityclub.jpeg",
+    "features": [
+      "Accessible Entrances",
+      "Parking",
+      "Washrooms"
+    ],
+    "Floors": [
+      { "id": 0, "name": "Basement", "path": "/UC/Basement" },
+      { "id": 1, "name": "First Floor", "path": "/UC/Floor1" }
+    ]
+  }
+};
