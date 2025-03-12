@@ -1,6 +1,7 @@
 import { StayCurrentLandscapeOutlined } from '@mui/icons-material';
 import { initializeApp } from "firebase/app";
-import 'firebase/auth';
+import { getAuth, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, updatePassword } from 'firebase/auth';
+import { getFirestore, doc, setDoc, getDoc } from "firebase/firestore";
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 const firebaseConfig = {
@@ -9,7 +10,8 @@ const firebaseConfig = {
   projectId: "mse-342-group-6",
   storageBucket: "mse-342-group-6.firebasestorage.app",
   messagingSenderId: "39063256079",
-  appId: "1:39063256079:web:9fb564aa9d1395d0f2b77a"  };
+  appId: "1:39063256079:web:9fb564aa9d1395d0f2b77a"
+};
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);

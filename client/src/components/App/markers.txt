@@ -1,0 +1,237 @@
+const markers = [
+  {
+    geocode: [43.472359, -80.546227],
+    popUp: 'PAC',
+    path: '/PAC'
+  },
+  {
+    geocode: [43.472032, -80.543865],
+    popUp: 'MC',
+    path: '/MC'
+  },
+  {
+    geocode: [43.469204, -80.540300],
+    popUp: 'SCH',
+    path: '/SCH'
+  },
+  {
+    geocode: [43.467915, -80.541663],
+    popUp: 'HH',
+    path: '/HH'
+  },
+  {
+    geocode: [43.469092, -80.541837],
+    popUp: 'AL',
+    path: '/AL'
+  },
+  {
+    geocode: [43.471064, -80.543121],
+    popUp: 'B1',
+    path: '/B1'
+  },
+  {
+    geocode: [43.470901, -80.543823],
+    popUp: 'B2',
+    path: '/B2'
+  },
+  {
+    geocode: [43.473872, -80.545413],
+    popUp: 'BMH',
+    path: '/BMH'
+  },
+  {
+    geocode: [43.472109, -80.542962],
+    popUp: 'C2',
+    path: '/C2'
+  },
+  {
+    geocode: [43.475326, -80.547834],
+    popUp: 'CIF',
+    path: '/CIF'
+  },
+  {
+    geocode: [43.470977, -80.539314],
+    popUp: 'CPH',
+    path: '/CPH'
+  },
+  {
+    geocode: [43.472954, -80.542258],
+    popUp: 'DC',
+    path: '/DC'
+  },
+  {
+    geocode: [43.470089, -80.539578],
+    popUp: 'DWE',
+    path: '/DWE'
+  },
+  {
+    geocode: [43.470952, -80.540363],
+    popUp: 'E2',
+    path: '/E2'
+  },
+  {
+    geocode: [43.471651, -80.540824],
+    popUp: 'E3',
+    path: '/E3'
+  },
+  {
+    geocode: [43.472788, -80.540122],
+    popUp: 'E5',
+    path: '/E5'
+  },
+  {
+    geocode: [43.473029, -80.538655],
+    popUp: 'E6',
+    path: '/E6'
+  },
+  {
+    geocode: [43.473044, -80.539526],
+    popUp: 'E7',
+    path: '/E7'
+  },
+  {
+    geocode: [43.476299, -80.540389],
+    popUp: 'EC1',
+    path: '/EC1'
+  },
+  {
+    geocode: [43.474567, -80.541353],
+    popUp: 'EC2',
+    path: '/EC2'
+  },
+  {
+    geocode: [43.475827, -80.542120],
+    popUp: 'EC3',
+    path: '/EC3'
+  },
+  {
+    geocode: [43.474885, -80.539670],
+    popUp: 'EC4',
+    path: '/EC4'
+  },
+  { 
+    geocode: [43.475448, -80.540731],
+    popUp: 'EC5',
+    path: '/EC5'
+  },
+  {
+    geocode: [43.473755, -80.538732],
+    popUp: 'ECH',
+    path: '/ECH'
+  },
+  {
+    geocode: [43.471513, -80.542111],
+    popUp: 'EIT',
+    path: '/EIT'
+  },
+  {
+    geocode: [43.473645, -80.544396],
+    popUp: 'ERC',
+    path: '/ERC'
+  },
+  {
+    geocode: [43.471401, -80.542724],
+    popUp: 'ESC',
+    path: '/ESC'
+  },
+  {
+    geocode: [43.468362, -80.542537],
+    popUp: 'EV1',
+    path: '/EV1'
+  },
+  {
+    geocode: [43.468055, -80.543550],
+    popUp: 'EV2',
+    path: '/EV2'
+  },
+  {
+    geocode: [43.468206, -80.543585],
+    popUp: 'EV3',
+    path: '/EV3'
+  },
+  {
+    geocode: [43.473186, -80.548506],
+    popUp: 'FED',
+    path: '/FED'
+  },
+  {
+    geocode: [43.469735, -80.540906],
+    popUp: 'GH',
+    path: '/GH'
+  },
+  {
+    geocode: [43.470530, -80.546160],
+    popUp: 'HS',
+    path: '/HS'
+  },
+  {
+    geocode: [43.4735815, -80.546262],
+    popUp: 'EXP',
+    path: '/EXP'
+  },
+  {
+    geocode: [43.469751, -80.542349],
+    popUp: 'DP',
+    path: '/DP'
+  },
+  {
+    geocode: [43.473226, -80.544103],
+    popUp: 'M3',
+    path: '/M3'
+  },
+  {
+    geocode: [43.468958, -80.542764],
+    popUp: 'ML',
+    path: '/ML'
+  },
+  {
+    geocode: [43.470046, -80.543828],
+    popUp: 'NH',
+    path: '/NH'
+  },
+  {
+    geocode: [43.475818, -80.545586],
+    popUp: 'OPT',
+    path: '/OPT'
+  },
+  {
+    geocode: [43.467259, -80.542392],
+    popUp: 'PAS',
+    path: '/PAS'
+  },
+  {
+    geocode: [43.470596, -80.541324],
+    popUp: 'PHY',
+    path: '/PHY'
+  },
+  {
+    geocode: [43.471105, -80.543937],
+    popUp: 'QNC',
+    path: '/QNC'
+  },
+  {
+    geocode: [43.470282, -80.540807],
+    popUp: 'RCH',
+    path: '/RCH'
+  },
+  {
+    geocode: [43.471864, -80.545372],
+    popUp: 'SLC',
+    path: '/SLC'
+  },
+  {
+    geocode: [43.470607, -80.543494],
+    popUp: 'STC',
+    path: '/STC'
+  },
+  {
+    geocode: [43.469120, -80.541315],
+    popUp: 'TC',
+    path: '/TC'
+  },
+  {
+    geocode: [43.472355, -80.547385],
+    popUp: 'UC',
+    path: '/UC'
+  }
+];
