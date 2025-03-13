@@ -4,15 +4,27 @@ import 'leaflet/dist/leaflet.css';
 import {MapContainer, TileLayer, Marker, Popup, Tooltip} from 'react-leaflet';
 import {Icon, divIcon} from 'leaflet';
 import MarkerClusterGroup from 'react-leaflet-cluster';
-import {Grid} from '@mui/material';
+import {
+  Grid,
+  TextField,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Checkbox,
+  OutlinedInput,
+} from '@mui/material';
 import {useState, useEffect} from 'react';
-
 import {useNavigate} from 'react-router-dom';
 
 function Map() {
   const navigate = useNavigate();
   const [markers, setMarkers] = useState([]);
+  const [filteredMarkers, setFilteredMarkers] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedFaculties, setSelectedFaculties] = useState([]);
 
+  // Fetch markers on component mount
   useEffect(() => {
     const fetchMarkers = async () => {
       try {
@@ -21,9 +33,9 @@ function Map() {
           headers: {'Content-Type': 'application/json'},
         });
         const data = await response.json();
-        // Ensure data.markers exists before setting state
         if (data && data.markers) {
           setMarkers(data.markers);
+          setFilteredMarkers(data.markers);
         }
       } catch (error) {
         console.error('Error fetching markers:', error);
@@ -33,8 +45,39 @@ function Map() {
     fetchMarkers();
   }, []);
 
+  // Derive list of unique faculties from markers
+  const faculties = Array.from(
+    new Set(markers.map(marker => marker.faculty).filter(Boolean)),
+  );
+
+  // Filter markers when searchTerm, selectedFaculties, or markers change
+  useEffect(() => {
+    const lowerSearchTerm = searchTerm.toLowerCase();
+    const filtered = markers.filter(marker => {
+      const buildingName = marker.buildingName || '';
+      const buildingAcronym = marker.buildingAcronym || '';
+      const matchesSearch = searchTerm
+        ? buildingName.toLowerCase().startsWith(lowerSearchTerm) ||
+          buildingAcronym.toLowerCase().startsWith(lowerSearchTerm)
+        : true;
+      const matchesFaculty =
+        selectedFaculties.length > 0
+          ? selectedFaculties.includes(marker.faculty)
+          : true;
+      return matchesSearch && matchesFaculty;
+    });
+    setFilteredMarkers(filtered);
+  }, [searchTerm, selectedFaculties, markers]);
+
   const handleMarkerClick = buildingSlug => {
     navigate(`/${buildingSlug}`);
+  };
+
+  const handleFacultyChange = event => {
+    const {
+      target: {value},
+    } = event;
+    setSelectedFaculties(typeof value === 'string' ? value.split(',') : value);
   };
 
   const customIcon = new Icon({
@@ -50,36 +93,76 @@ function Map() {
   };
 
   return (
-    <Grid>
-      <MapContainer center={[43.469, -80.5429]} zoom={17}>
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <TileLayer
-          attribution="CartoDB VoyagerNoLabels"
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png'"
-        />
-
-        <MarkerClusterGroup
-          chunkedLoading
-          iconCreateFunction={createCustomClusterIcon}
-        >
-          {markers.map(marker => (
-            <Marker
-              position={marker.geocode}
-              icon={customIcon}
-              key={marker.popUp}
-              eventHandlers={{
-                click: () => handleMarkerClick(marker.popUp),
-              }}
+    <Grid container spacing={2}>
+      {/* Search Input and Faculty Dropdown Multi-select */}
+      <Grid item xs={12} container spacing={2}>
+        <Grid item xs={6}>
+          <TextField
+            label="Search by Building Name or Acronym"
+            variant="outlined"
+            fullWidth
+            size="small"
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            placeholder="Enter building name or acronym..."
+          />
+        </Grid>
+        <Grid item xs={6}>
+          <FormControl fullWidth size="small">
+            <InputLabel id="faculty-select-label">Faculty</InputLabel>
+            <Select
+              labelId="faculty-select-label"
+              multiple
+              value={selectedFaculties}
+              onChange={handleFacultyChange}
+              input={<OutlinedInput label="Faculty" />}
+              renderValue={selected => selected.join(', ')}
             >
-              <Popup>{marker.popUp}</Popup>
-              <Tooltip sticky>{marker.popUp}</Tooltip>
-            </Marker>
-          ))}
-        </MarkerClusterGroup>
-      </MapContainer>
+              {faculties.map((faculty, index) => (
+                <MenuItem key={index} value={faculty}>
+                  <Checkbox checked={selectedFaculties.indexOf(faculty) > -1} />
+                  {faculty}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Grid>
+      </Grid>
+
+      {/* Map Container */}
+      <Grid item xs={12}>
+        <MapContainer
+          center={[43.469, -80.5429]}
+          zoom={17}
+          style={{height: '80vh'}}
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          <TileLayer
+            attribution="CartoDB VoyagerNoLabels"
+            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png"
+          />
+
+          <MarkerClusterGroup
+            chunkedLoading
+            iconCreateFunction={createCustomClusterIcon}
+          >
+            {filteredMarkers.map(marker => (
+              <Marker
+                key={marker.popUp} // Replace with a unique identifier if available
+                position={marker.geocode}
+                icon={customIcon}
+                eventHandlers={{click: () => handleMarkerClick(marker.popUp)}}
+              >
+                <Popup>{marker.popUp}</Popup>
+                <Tooltip sticky>{marker.popUp}</Tooltip>
+              </Marker>
+            ))}
+          </MarkerClusterGroup>
+        </MapContainer>
+      </Grid>
     </Grid>
   );
 }
