@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import {useState, useEffect} from 'react';
 import {useNavigate} from 'react-router-dom';
+import Weather from './weather';
 
 function Map() {
   const navigate = useNavigate();
@@ -24,7 +25,6 @@ function Map() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFaculties, setSelectedFaculties] = useState([]);
 
-  // Fetch markers on component mount
   useEffect(() => {
     const fetchMarkers = async () => {
       try {
@@ -45,12 +45,10 @@ function Map() {
     fetchMarkers();
   }, []);
 
-  // Derive list of unique faculties from markers
   const faculties = Array.from(
     new Set(markers.map(marker => marker.faculty).filter(Boolean)),
   );
 
-  // Filter markers when searchTerm, selectedFaculties, or markers change
   useEffect(() => {
     const lowerSearchTerm = searchTerm.toLowerCase();
     const filtered = markers.filter(marker => {
@@ -94,57 +92,73 @@ function Map() {
 
   return (
     <Grid container spacing={2}>
-      {/* Search Input and Faculty Dropdown Multi-select */}
-      <Grid item xs={12} container spacing={2}>
-        <Grid item xs={6}>
-          <TextField
-            label="Search by Building Name or Acronym"
-            variant="outlined"
-            fullWidth
-            size="small"
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            placeholder="Enter building name or acronym..."
-          />
-        </Grid>
-        <Grid item xs={6}>
-          <FormControl fullWidth size="small">
-            <InputLabel id="faculty-select-label">Faculty</InputLabel>
-            <Select
-              labelId="faculty-select-label"
-              multiple
-              value={selectedFaculties}
-              onChange={handleFacultyChange}
-              input={<OutlinedInput label="Faculty" />}
-              renderValue={selected => selected.join(', ')}
-            >
-              {faculties.map((faculty, index) => (
-                <MenuItem key={index} value={faculty}>
-                  <Checkbox checked={selectedFaculties.indexOf(faculty) > -1} />
-                  {faculty}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+      {/* Filter Bar and Weather Component */}
+      <Grid item xs={12}>
+        {/* Reduce spacing here to 1 (or 0) */}
+        <Grid container spacing={1} alignItems="center">
+          {/* Filter Controls */}
+          <Grid item xs={10} sm={10}>
+            {/* Again reduce spacing inside filter controls */}
+            <Grid container spacing={1}>
+              <Grid item xs={6}>
+                <TextField
+                  label="Search by Building Name or Acronym"
+                  variant="outlined"
+                  fullWidth
+                  size="small"
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                  placeholder="Enter building name or acronym..."
+                />
+              </Grid>
+              <Grid item xs={6}>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="faculty-select-label">Faculty</InputLabel>
+                  <Select
+                    labelId="faculty-select-label"
+                    multiple
+                    value={selectedFaculties}
+                    onChange={handleFacultyChange}
+                    input={<OutlinedInput label="Faculty" />}
+                    renderValue={selected => selected.join(', ')}
+                  >
+                    {faculties.map((faculty, index) => (
+                      <MenuItem key={index} value={faculty}>
+                        <Checkbox
+                          checked={selectedFaculties.indexOf(faculty) > -1}
+                        />
+                        {faculty}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Grid>
+            </Grid>
+          </Grid>
+          {/* Weather Component */}
+          <Grid item xs={2} sm={2}>
+            <Weather />
+          </Grid>
         </Grid>
       </Grid>
 
       {/* Map Container */}
       <Grid item xs={12}>
         <MapContainer
-          center={[43.469, -80.5429]}
+          center={[43.47229727414739, -80.54337760828776]}
           zoom={17}
           style={{height: '80vh'}}
         >
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">
+              OpenStreetMap
+            </a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           <TileLayer
             attribution="CartoDB VoyagerNoLabels"
             url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png"
           />
-
           <MarkerClusterGroup
             chunkedLoading
             iconCreateFunction={createCustomClusterIcon}
