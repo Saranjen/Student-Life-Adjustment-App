@@ -1,29 +1,57 @@
-import app from 'firebase/app';
-import 'firebase/auth';
+import { StayCurrentLandscapeOutlined } from '@mui/icons-material';
+import { initializeApp } from "firebase/app";
+import { getAuth, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, updatePassword } from 'firebase/auth';
+import { getFirestore, doc, setDoc, getDoc } from "firebase/firestore";
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 const firebaseConfig = {
-  //Enter your firebase API details
-  };
+  apiKey: "AIzaSyAJhDf8cFrP0KmLFlJp0HW67aa3BoQig0k",
+  authDomain: "mse-342-group-6.firebaseapp.com",
+  projectId: "mse-342-group-6",
+  storageBucket: "mse-342-group-6.firebasestorage.app",
+  messagingSenderId: "39063256079",
+  appId: "1:39063256079:web:9fb564aa9d1395d0f2b77a"
+};
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
 class Firebase {
   constructor() {
-    app.initializeApp(firebaseConfig);
-    this.auth = app.auth();
+    this.auth = auth;
+    this.db = db;
   }
   
   // *** Auth API ***
 
-  doCreateUserWithEmailAndPassword = (email, password) =>
-  this.auth.createUserWithEmailAndPassword(email, password);
+  doCreateUserWithEmailAndPassword = async (email, password, username) => {
+    const userCredential = await createUserWithEmailAndPassword(this.auth, email, password);
+    const user = userCredential.user;
+
+    await setDoc(doc(this.db, "users", user.uid), {
+      uid: user.uid,
+      email,
+      username,
+      createdAt: new Date()
+    });
+
+    return user;
+  };
 
   doSignInWithEmailAndPassword = (email, password) =>
-  this.auth.signInWithEmailAndPassword(email, password);
+  signInWithEmailAndPassword(this.auth, email, password);
 
-  doSignOut = () => this.auth.signOut();
+  doSignOut = () => signOut(this.auth);
 
-  doPasswordReset = email => this.auth.sendPasswordResetEmail(email);
+  doPasswordReset = (email) => sendPasswordResetEmail(this.auth, email);
 
-  doPasswordUpdate = password =>
-    this.auth.currentUser.updatePassword(password);
+  doPasswordUpdate = (password) => updatePassword(this.auth.currentUser, password);
+
+  getUserProfile = async (uid) => {
+    const userDoc = await getDoc(doc(this.db, "users", uid));
+    return userDoc.exists() ? userDoc.data() : null;
+  };
 
   doGetIdToken = (bool) => {
     return this.auth.currentUser.getIdToken(/* forceRefresh */ bool);
