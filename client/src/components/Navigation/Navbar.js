@@ -1,21 +1,16 @@
 import React, {useState} from 'react';
 import {useNavigate} from 'react-router-dom';
-import AppBar from '@mui/material/AppBar';
-import Toolbar from '@mui/material/Toolbar';
-import Typography from '@mui/material/Typography';
-import Button from '@mui/material/Button';
-import Container from '@mui/material/Container';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
-import TextField from '@mui/material/TextField';
-import Tabs from '@mui/material/Tabs';
-import Tab from '@mui/material/Tab';
-import Box from '@mui/material/Box';
+
+import {
+  AppBar, Toolbar, Typography, Button, Container, Dialog, DialogActions, 
+  DialogContent, DialogTitle, TextField, Tabs, Tab, Box
+} from "@mui/material";
+
+import { auth, db, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "../Firebase/firebase";
+import { setDoc, doc } from "firebase/firestore";
 
 const Navbar = () => {
-  const navigate = useNavigate(); // React Router Hook for Navigation
+  const navigate = useNavigate();
 
   const [openModal, setOpenModal] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
@@ -34,22 +29,43 @@ const Navbar = () => {
     setActiveTab(newValue);
   };
 
-  const handleLoginSubmit = () => {
-    console.log('Logging in with', { email, password });
-    handleModalClose();
-  }
+  const handleSignUpSubmit = async () => {
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
 
-  const handleSignUpSubmit = () => {
-    console.log('Signing up with', { email, password, username });
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        email,
+        username,
+        firstName,
+        createdAt: new Date()
+      });
+
+      console.log("User signed up:", user);
+      handleModalClose();
+
+    } catch (error) {
+      console.error("Error signing up", error.message);
+    }
+  };
+
+  const handleLoginSubmit = async () => {
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      console.log("User logged in", userCredential.user);
     handleModalClose();
-  }
+
+    } catch (error) {
+      console.error("Error logging in:", error.message);
+    }
+  };
 
   return (
     <div>
       <AppBar position="static">
         <Container>
           <Toolbar sx={{ display: 'flex', justifyContent: 'space-between', padding: 0}}>
-            {/* Logo or Brand Name */}
             <Box sx={{ display: 'flex', alignItems: 'center' }}>
               <Typography
                 variant="h6"
