@@ -61,4 +61,4 @@ class Firebase {
 
 }
 
-export default Firebase;
+export { auth, db, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut };
