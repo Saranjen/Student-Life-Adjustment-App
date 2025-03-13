@@ -1,8 +1,7 @@
 import { StayCurrentLandscapeOutlined } from '@mui/icons-material';
 import { initializeApp } from "firebase/app";
-import { getAuth, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, updatePassword } from 'firebase/auth';
+import { getAuth, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, updatePassword, createUserWithEmailAndPassword } from "firebase/auth";
 import { getFirestore, doc, setDoc, getDoc } from "firebase/firestore";
-import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: "AIzaSyAJhDf8cFrP0KmLFlJp0HW67aa3BoQig0k",
