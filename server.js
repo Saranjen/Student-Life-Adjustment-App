@@ -99,22 +99,37 @@ app.post("/api/getBuildingInfo", (req, res) => {
 
 app.post("/api/getBuildingGeocodes", (req, res) => {
     let connection = mysql.createConnection(config);
+
+    // Join buildings with building_geocodes using matching acronyms
     const sql = `
-        SELECT building_acronym, latitude, longitude, path
-        FROM building_geocodes;
-      `;
+      SELECT 
+        b.name AS buildingName,
+        b.acronym AS buildingAcronym,
+        b.faculty AS faculty,
+        g.latitude,
+        g.longitude,
+        g.path
+      FROM buildings b
+      JOIN building_geocodes g 
+        ON b.acronym = g.building_acronym
+    `;
 
     connection.query(sql, (error, results, fields) => {
         if (error) {
             console.error(error.message);
             return res.status(500).send({ error: error.message });
         }
+
         // Transform each row into a marker object
         const markers = results.map((row) => ({
+            buildingName: row.buildingName,
+            buildingAcronym: row.buildingAcronym,
+            faculty: row.faculty, // <--- faculty data
             geocode: [parseFloat(row.latitude), parseFloat(row.longitude)],
-            popUp: row.building_acronym,
+            popUp: row.buildingAcronym, // or row.buildingName if preferred
             path: row.path,
         }));
+
         res.send({ markers });
     });
 
