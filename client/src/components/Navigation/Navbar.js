@@ -1,23 +1,47 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 
 import {
   AppBar, Toolbar, Typography, Button, Container, Dialog, DialogActions, 
-  DialogContent, DialogTitle, TextField, Tabs, Tab, Box
+  DialogContent, DialogTitle, TextField, Tabs, Tab, Box, Avatar, IconButton
 } from "@mui/material";
 
 import { auth, db, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "../Firebase/firebase";
-import { setDoc, doc } from "firebase/firestore";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import { doc, setDoc, getDoc } from "firebase/firestore";
+
 
 const Navbar = () => {
   const navigate = useNavigate();
 
+  const [user, setUser] = useState(null);
+  const [userData, setUserData] = useState(null);
   const [openModal, setOpenModal] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [firstName, setFirstName] = useState('');
   const [password, setPassword] = useState('');
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
+
+      if (currentUser) {
+
+        const userRef = doc(db, "users", currentUser.uid);
+        const userSnap = await getDoc(userRef);
+
+        if (userSnap.exists()) {
+          setUserData(userSnap.data());
+        }
+      } else {
+        setUserData(null);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const handleModalOpen = (type) => {
     setActiveTab(type ==="signUp" ? 1 : 0);
@@ -61,6 +85,14 @@ const Navbar = () => {
     }
   };
 
+  const handleProfileClick = () => {
+    if (user) {
+      navigate("/profile");
+    } else {
+      setOpenModal(true);
+    }
+  };
+
   return (
     <div>
       <AppBar position="static">
@@ -96,6 +128,16 @@ const Navbar = () => {
                 Sign Up
               </Button>
             </Box>
+
+            <IconButton onClick={handleProfileClick}>
+              {user ? (
+                <Avatar sx={{ bgcolor: "#007bff"}}>
+                  {userData?.firstName ? userData.firstName.charAt(0).toUpperCase() : "."}
+                </Avatar>
+              ) : (
+                <Avatar sx={{ bgcolor: "#ccc" }} /> // Default gray avatar for non-logged-in users
+              )}
+            </IconButton>
           </Toolbar>
         </Container>
       </AppBar>

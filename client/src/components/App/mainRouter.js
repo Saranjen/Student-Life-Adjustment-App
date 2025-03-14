@@ -10,6 +10,7 @@ import BuildingPage from './BuildingPage';
 import 'leaflet/dist/leaflet.css';
 import Communications from '../Communications/communications';
 import GroupStudy from '../GroupStudy';
+import Profile from "../Profile/profile";
 
 function App() {
   return (
@@ -52,6 +53,7 @@ function App() {
             <Route path="/:buildingSlug" element={<BuildingPage />} />
             <Route path="/communications" element={<Communications />} />
             <Route path="/group-study" element={<GroupStudy />} />
+            <Route path="/profile" element={<Profile />} />
           </Routes>
         </Grid>
       </Grid>
