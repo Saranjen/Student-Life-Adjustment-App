@@ -4,12 +4,12 @@ import { getAuth, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, u
 import { getFirestore, doc, setDoc, getDoc } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAJhDf8cFrP0KmLFlJp0HW67aa3BoQig0k",
-  authDomain: "mse-342-group-6.firebaseapp.com",
-  projectId: "mse-342-group-6",
-  storageBucket: "mse-342-group-6.firebasestorage.app",
-  messagingSenderId: "39063256079",
-  appId: "1:39063256079:web:9fb564aa9d1395d0f2b77a"
+  apiKey: "AIzaSyCbaX6dge7ScwwV8tIBby2bViZYvL8WSRk",
+  authDomain: "mse-342-group-6-1cde5.firebaseapp.com",
+  projectId: "mse-342-group-6-1cde5",
+  storageBucket: "mse-342-group-6-1cde5.firebasestorage.app",
+  messagingSenderId: "956668591745",
+  appId: "1:956668591745:web:892a526b4e03caf2581780"
 };
 
   const app = initializeApp(firebaseConfig);
