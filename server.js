@@ -5,7 +5,6 @@ import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 import bodyParser from "body-parser";
-import response from "express";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,7 +19,6 @@ app.use(express.static(path.join(__dirname, "client/build")));
 app.post("/api/loadUserSettings", (req, res) => {
     let connection = mysql.createConnection(config);
     let userID = req.body.userID;
-
     let sql = `SELECT mode FROM user WHERE userID = ?`;
     console.log(sql);
     let data = [userID];
@@ -30,9 +28,7 @@ app.post("/api/loadUserSettings", (req, res) => {
         if (error) {
             return console.error(error.message);
         }
-
         let string = JSON.stringify(results);
-        //let obj = JSON.parse(string);
         res.send({ express: string });
     });
     connection.end();
@@ -124,9 +120,9 @@ app.post("/api/getBuildingGeocodes", (req, res) => {
         const markers = results.map((row) => ({
             buildingName: row.buildingName,
             buildingAcronym: row.buildingAcronym,
-            faculty: row.faculty, // <--- faculty data
+            faculty: row.faculty,
             geocode: [parseFloat(row.latitude), parseFloat(row.longitude)],
-            popUp: row.buildingAcronym, // or row.buildingName if preferred
+            popUp: row.buildingAcronym,
             path: row.path,
         }));
 
@@ -136,5 +132,32 @@ app.post("/api/getBuildingGeocodes", (req, res) => {
     connection.end();
 });
 
-app.listen(port, () => console.log(`Listening on port ${port}`)); //for the dev version
-//app.listen(port, '172.31.31.77'); //for the deployed version, specify the IP address of the server
+// New endpoint to create a user in the SQL Users table
+app.post("/api/createUser", (req, res) => {
+    let connection = mysql.createConnection(config);
+    const { firstName, username, email } = req.body;
+
+    // Validate required fields
+    if (!firstName || !username || !email) {
+        return res.status(400).send({ error: "Missing required fields" });
+    }
+
+    // SQL to insert a new user into the Users table
+    const sql = `
+    INSERT INTO Users (Name, UserName, Email, AccountCreated)
+    VALUES (?, ?, ?, NOW())
+  `;
+    let data = [firstName, username, email];
+
+    connection.query(sql, data, (error, results, fields) => {
+        if (error) {
+            console.error("Database insertion error:", error.message);
+            return res.status(500).send({ error: error.message });
+        }
+        res.send({ message: "User inserted successfully", id: results.insertId });
+    });
+
+    connection.end();
+});
+
+app.listen(port, () => console.log(`Listening on port ${port}`));
