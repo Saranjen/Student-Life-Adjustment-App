@@ -23,17 +23,18 @@ const Navbar = () => {
   const [password, setPassword] = useState('');
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (authUser) => {
-      if (authUser) {
-        setUser(authUser);
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
 
-        const userRef = doc(db, "users", authUser.uid);
+      if (currentUser) {
+
+        const userRef = doc(db, "users", currentUser.uid);
         const userSnap = await getDoc(userRef);
+
         if (userSnap.exists()) {
           setUserData(userSnap.data());
         }
       } else {
-        setUser(null);
         setUserData(null);
       }
     });
@@ -130,7 +131,7 @@ const Navbar = () => {
             <IconButton onClick={handleProfileClick}>
               {user ? (
                 <Avatar sx={{ bgcolor: "#007bff"}}>
-                  {userData?.firstName ? userData.firstName.charAt(0).toUpperCase() : "U"}
+                  {userData?.firstName ? userData.firstName.charAt(0).toUpperCase() : "."}
                 </Avatar>
               ) : (
                 <Avatar sx={{ bgcolor: "#ccc" }} /> // Default gray avatar for non-logged-in users

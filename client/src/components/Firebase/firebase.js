@@ -16,6 +16,8 @@ const firebaseConfig = {
   const auth = getAuth(app);
   const db = getFirestore(app);
 
+
+
 class Firebase {
   constructor() {
     this.auth = auth;
@@ -24,16 +26,21 @@ class Firebase {
   
   // *** Auth API ***
 
-  doCreateUserWithEmailAndPassword = async (email, password, username) => {
+  doCreateUserWithEmailAndPassword = async (email, password, firstName, username) => {
     const userCredential = await createUserWithEmailAndPassword(this.auth, email, password);
     const user = userCredential.user;
 
     await setDoc(doc(this.db, "users", user.uid), {
       uid: user.uid,
-      email,
-      username,
+      email: email,
+      firstName: firstName,
+      username: username,
       createdAt: new Date()
     });
+
+    console.log("User created with first name: ", firstName)
+    console.log("User created with username: ", username)
+
 
     return user;
   };

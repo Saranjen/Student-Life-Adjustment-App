@@ -1,13 +1,25 @@
 import React, { useEffect, useState } from "react";
-import { auth, db } from "../Firebase/firebase";
+import { useNavigate } from "react-router-dom";
+import { auth, db, signOut } from "../Firebase/firebase";
 import { doc, getDoc } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { Container, Typography, Box, CircularProgress, Paper } from "@mui/material";
+import { Container, Typography, Box, CircularProgress, Paper, Button } from "@mui/material";
 
 const Profile = () => {
+  const navigate = useNavigate(); 
+
   const [user, setUser] = useState(null);
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth); 
+      navigate("/");
+    } catch (error) {
+      console.error("Error logging out:", error);
+    }
+  }
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (authUser) => {
@@ -48,6 +60,7 @@ const Profile = () => {
 
   return (
     <Container>
+      
       <Paper elevation={3} sx={{ padding: 3, marginTop: 5 }}>
         <Typography variant="h4">Profile</Typography>
         <Box mt={2}>
@@ -55,6 +68,9 @@ const Profile = () => {
           <Typography variant="h6">Username: {userData?.username || "N/A"}</Typography>
           <Typography variant="h6">Email: {user.email}</Typography>
         </Box>
+        <Button variant="contained" color="primary" onClick={handleLogout}>
+          Log Out
+        </Button>
       </Paper>
     </Container>
   );
