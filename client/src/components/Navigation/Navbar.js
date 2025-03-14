@@ -10,6 +10,7 @@ import { auth, db, createUserWithEmailAndPassword, signInWithEmailAndPassword } 
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 
+
 const Navbar = () => {
   const navigate = useNavigate();
 
