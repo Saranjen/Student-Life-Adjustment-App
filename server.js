@@ -160,4 +160,43 @@ app.post("/api/createUser", (req, res) => {
     connection.end();
 });
 
+app.post("/api/createAddedItem", (req, res) => {
+    const connection = mysql.createConnection(config);
+
+    // Expecting username, type, name, building, date, startTime, endTime, recurring
+    const { username, type, name, building, date, startTime, endTime, recurring } = req.body;
+
+    // Validate required fields
+    if (!username || !type || !name || !building || !date || !startTime || !endTime) {
+        res.status(400).json({ error: "Missing required fields" });
+        connection.end();
+        return;
+    }
+
+    // Insert columns in the correct order (skipping old Day column):
+    // (Type, Name, Building, StartTime, EndTime, Recurring, CreatedAt, username, Date)
+    const sql = `
+      INSERT INTO AddedItems
+        (Type, Name, Building, StartTime, EndTime, Recurring, CreatedAt, username, Date)
+      VALUES
+        (?, ?, ?, ?, ?, ?, NOW(), ?, ?)
+    `;
+
+    // Recurring is a tinyint => 1 or 0
+    const data = [type, name, building, startTime, endTime, recurring ? 1 : 0, username, date];
+
+    connection.query(sql, data, (error, results) => {
+        if (error) {
+            console.error("Error inserting added item:", error.message);
+            res.status(500).json({ error: error.message });
+        } else {
+            res.status(200).json({
+                message: "Added item inserted successfully",
+                itemId: results.insertId,
+            });
+        }
+        connection.end();
+    });
+});
+
 app.listen(port, () => console.log(`Listening on port ${port}`));

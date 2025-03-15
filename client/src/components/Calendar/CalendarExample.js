@@ -17,9 +17,14 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import {useSelector} from 'react-redux';
 
 function CalendarExample() {
-  // State to store all submissions in an object
+  // Access userData from Redux (if needed)
+  const userData = useSelector(state => state.user.userData);
+  console.log('Redux userData in CalendarExample:', userData);
+
+  // Local state to store submissions (for display in the UI)
   const [submissions, setSubmissions] = useState({});
 
   // Form data for a new submission
@@ -27,26 +32,25 @@ function CalendarExample() {
     type: 'course',
     name: '',
     building: '',
-    day: 'Monday',
-    startTime: '',
-    endTime: '',
+    date: '', // format: YYYY-MM-DD
+    startTime: '', // format: HH:MM (24-hour)
+    endTime: '', // format: HH:MM (24-hour)
     recurring: false,
   });
 
-  // State for controlling the dialog open/close
   const [open, setOpen] = useState(false);
 
   // Open the modal form
   const handleOpen = () => setOpen(true);
 
-  // Close the modal and clear the form data
+  // Close the modal and reset form data
   const handleClose = () => {
     setOpen(false);
     setFormData({
       type: 'course',
       name: '',
       building: '',
-      day: 'Monday',
+      date: '',
       startTime: '',
       endTime: '',
       recurring: false,
@@ -62,47 +66,65 @@ function CalendarExample() {
     }));
   };
 
-  // Handle form submission and store data in the submissions object
+  // Submit data to /api/createAddedItem
   const handleSubmit = e => {
     e.preventDefault();
-    const {name, building, startTime, endTime} = formData;
+    const {name, building, date, startTime, endTime} = formData;
 
-    // Basic validation for required fields
-    if (!name || !building || !startTime || !endTime) {
+    // Basic validation
+    if (!name || !building || !date || !startTime || !endTime) {
       alert('Please fill out all required fields.');
       return;
     }
 
-    // Create a unique key using the current timestamp
-    const uniqueKey = Date.now().toString();
+    // Merge in username from Redux
+    const finalData = {
+      ...formData,
+      username: userData?.username || '',
+    };
 
-    // Update the submissions object in state
-    setSubmissions(prev => ({
-      ...prev,
-      [uniqueKey]: formData,
-    }));
-
-    // Clear the form and close the modal
-    setFormData({
-      type: 'course',
-      name: '',
-      building: '',
-      day: 'Monday',
-      startTime: '',
-      endTime: '',
-      recurring: false,
-    });
-    setOpen(false);
+    fetch('/api/createAddedItem', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(finalData),
+    })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Failed to add item to SQL table');
+        }
+        return response.json();
+      })
+      .then(data => {
+        // Update local submissions
+        const uniqueKey = Date.now().toString();
+        setSubmissions(prev => ({
+          ...prev,
+          [uniqueKey]: finalData,
+        }));
+        // Reset form and close
+        setFormData({
+          type: 'course',
+          name: '',
+          building: '',
+          date: '',
+          startTime: '',
+          endTime: '',
+          recurring: false,
+        });
+        setOpen(false);
+      })
+      .catch(error => {
+        console.error(error);
+        alert('Error adding item');
+      });
   };
 
   return (
     <Box sx={{p: 3}}>
-      {/* Button to open the Add Items modal */}
       <Button variant="contained" onClick={handleOpen} sx={{mb: 3}}>
         Add Items
       </Button>
 
-      {/* Modal Dialog for the form */}
       <Dialog open={open} onClose={handleClose} fullWidth>
         <DialogTitle>Add Event</DialogTitle>
         <DialogContent>
@@ -149,26 +171,18 @@ function CalendarExample() {
                 />
               </Grid>
 
-              {/* Day of the Week Field */}
+              {/* Date Field */}
               <Grid item xs={12} sm={6}>
-                <FormControl fullWidth>
-                  <InputLabel id="day-label">Day of the Week</InputLabel>
-                  <Select
-                    labelId="day-label"
-                    label="Day of the Week"
-                    name="day"
-                    value={formData.day}
-                    onChange={handleChange}
-                  >
-                    <MenuItem value="Sunday">Sunday</MenuItem>
-                    <MenuItem value="Monday">Monday</MenuItem>
-                    <MenuItem value="Tuesday">Tuesday</MenuItem>
-                    <MenuItem value="Wednesday">Wednesday</MenuItem>
-                    <MenuItem value="Thursday">Thursday</MenuItem>
-                    <MenuItem value="Friday">Friday</MenuItem>
-                    <MenuItem value="Saturday">Saturday</MenuItem>
-                  </Select>
-                </FormControl>
+                <TextField
+                  label="Date"
+                  name="date"
+                  type="date"
+                  fullWidth
+                  value={formData.date}
+                  onChange={handleChange}
+                  InputLabelProps={{shrink: true}}
+                  required
+                />
               </Grid>
 
               {/* Time From Field */}
@@ -217,7 +231,7 @@ function CalendarExample() {
         </DialogContent>
         <DialogActions>
           <Button onClick={handleClose}>Cancel</Button>
-          <Button variant="contained" onClick={handleSubmit}>
+          <Button variant="contained" type="submit" onClick={handleSubmit}>
             Add to Calendar
           </Button>
         </DialogActions>
