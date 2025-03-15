@@ -199,4 +199,27 @@ app.post("/api/createAddedItem", (req, res) => {
     });
 });
 
+app.get("/api/getUserAddedItems", (req, res) => {
+    const { username } = req.query;
+    if (!username) {
+        return res.status(400).json({ error: "Missing username" });
+    }
+
+    const connection = mysql.createConnection(config);
+    const sql = `
+      SELECT Type, Name, Building, StartTime, EndTime, Recurring, CreatedAt, username, Date
+      FROM AddedItems
+      WHERE username = ?
+      ORDER BY Date, StartTime
+    `;
+    connection.query(sql, [username], (error, results) => {
+        if (error) {
+            console.error("Error fetching items:", error.message);
+            return res.status(500).json({ error: error.message });
+        }
+        res.json(results);
+        connection.end();
+    });
+});
+
 app.listen(port, () => console.log(`Listening on port ${port}`));
