@@ -207,10 +207,17 @@ app.get("/api/getUserAddedItems", (req, res) => {
 
     const connection = mysql.createConnection(config);
     const sql = `
-      SELECT Type, Name, Building, StartTime, EndTime, Recurring, CreatedAt, username, Date
-      FROM AddedItems
-      WHERE username = ?
-      ORDER BY Date, StartTime
+    SELECT
+    itemId,
+    Type,
+    Name,
+    Building,
+    Date,
+    StartTime,
+    EndTime,
+    Recurring
+  FROM AddedItems
+  WHERE username = ?
     `;
     connection.query(sql, [username], (error, results) => {
         if (error) {
@@ -218,6 +225,27 @@ app.get("/api/getUserAddedItems", (req, res) => {
             return res.status(500).json({ error: error.message });
         }
         res.json(results);
+        connection.end();
+    });
+});
+
+app.delete("/api/deleteAddedItem/:itemId", (req, res) => {
+    const { itemId } = req.params; // Must be EXACT
+    const connection = mysql.createConnection(config);
+    const sql = "DELETE FROM AddedItems WHERE itemId = ?";
+
+    connection.query(sql, [itemId], (error, results) => {
+        if (error) {
+            console.error("Error deleting item:", error.message);
+            res.status(500).json({ error: error.message });
+        } else {
+            // Optionally check if any rows were affected:
+            if (results.affectedRows === 0) {
+                res.status(404).json({ message: "No item found with that id" });
+            } else {
+                res.status(200).json({ message: "Item deleted successfully", affectedRows: results.affectedRows });
+            }
+        }
         connection.end();
     });
 });
