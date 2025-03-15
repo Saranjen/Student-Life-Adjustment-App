@@ -63,7 +63,7 @@ const Profile = () => {
       
       <Paper elevation={3} sx={{ padding: 3, marginTop: 5 }}>
         <Typography variant="h4">Profile</Typography>
-        <Box mt={2}>
+        <Box mt={2} mb={3}>
           <Typography variant="h6">Name: {userData?.firstName || "N/A"}</Typography>
           <Typography variant="h6">Username: {userData?.username || "N/A"}</Typography>
           <Typography variant="h6">Email: {user.email}</Typography>
