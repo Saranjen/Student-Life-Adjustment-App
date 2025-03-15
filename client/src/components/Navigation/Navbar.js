@@ -30,6 +30,7 @@ import {
 import {onAuthStateChanged} from 'firebase/auth';
 import {doc, setDoc, getDoc} from 'firebase/firestore';
 
+
 const Navbar = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
