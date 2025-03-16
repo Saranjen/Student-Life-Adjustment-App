@@ -250,4 +250,36 @@ app.delete("/api/deleteAddedItem/:itemId", (req, res) => {
     });
 });
 
+app.post("/api/submitInquiry", (req, res) => {
+    const connection = mysql.createConnection(config);
+    const { username, useremail, inquiryType, message } = req.body;
+
+    // Validate required fields
+    if (!username || !useremail || !inquiryType || !message) {
+        return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    const sql = `
+      INSERT INTO UserContactInquiries
+        (username, useremail, inquiry_type, message, submitted_at)
+      VALUES
+        (?, ?, ?, ?, NOW())
+    `;
+
+    const data = [username, useremail, inquiryType, message];
+
+    connection.query(sql, data, (error, results) => {
+        if (error) {
+            console.error("Error storing inquiry:", error.message);
+            res.status(500).json({ error: error.message });
+        } else {
+            res.status(200).json({
+                message: "Inquiry stored successfully",
+                inquiryId: results.insertId,
+            });
+        }
+        connection.end();
+    });
+});
+
 app.listen(port, () => console.log(`Listening on port ${port}`));
