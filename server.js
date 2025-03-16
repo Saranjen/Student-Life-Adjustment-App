@@ -5,6 +5,7 @@ import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 import bodyParser from "body-parser";
+import cors from "cors";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,6 +16,7 @@ app.use(bodyParser.json({ limit: "50mb" }));
 app.use(bodyParser.urlencoded({ limit: "50mb", extended: true }));
 
 app.use(express.static(path.join(__dirname, "client/build")));
+app.use(cors());
 
 app.post("/api/loadUserSettings", (req, res) => {
     let connection = mysql.createConnection(config);
@@ -159,6 +161,34 @@ app.post("/api/createUser", (req, res) => {
 
     connection.end();
 });
+
+app.post("/api/deleteUser", (req, res) => {
+    const { email } = req.body;
+
+    console.log("we made it", req.body)
+
+    if (!email) {
+        return res.status(400).json({ error: "Email is required" });
+    }
+
+    let connection = mysql.createConnection(config);
+
+    const sql = "DELETE FROM Users WHERE email = ?"; 
+    connection.query(sql, [email], (err, result) => {
+        if (err) {
+            console.error("Error deleting user:", err);
+            return res.status(500).json({ error: "Failed to delete from MySQL database"});
+        }
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ error: "User not found in MySQL database"});
+        }
+
+        res.json({ message: "User deleted from MySQL successfully" });
+    });
+});
+
+
 
 app.post("/api/createAddedItem", (req, res) => {
     const connection = mysql.createConnection(config);

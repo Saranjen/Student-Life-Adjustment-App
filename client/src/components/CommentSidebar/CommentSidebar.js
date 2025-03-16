@@ -22,7 +22,7 @@ const CommentSidebar = ({ onToggle, isHidden }) => {
           <Paper
             elevation={3}
             style={{
-              height: "200%",
+              height: "250%",
               padding: "16px",
               display: "flex",
               flexDirection: "column",
