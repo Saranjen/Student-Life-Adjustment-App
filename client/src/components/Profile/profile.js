@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { auth, db, signOut } from "../Firebase/firebase";
-import { doc, getDoc } from "firebase/firestore";
-import { onAuthStateChanged } from "firebase/auth";
+import { doc, getDoc, deleteDoc } from "firebase/firestore";
+import { onAuthStateChanged, deleteUser } from "firebase/auth";
 import { Container, Typography, Box, CircularProgress, Paper, Button } from "@mui/material";
 
 const Profile = () => {
@@ -18,6 +18,27 @@ const Profile = () => {
       navigate("/");
     } catch (error) {
       console.error("Error logging out:", error);
+    }
+  }
+
+  const handleDeleteAccount = async () => {
+    if (user === false) return;
+
+    const confirmDelete = window.confirm("Are you sure you want to delete your account? This action cannot be undone.")
+
+    if (confirmDelete === false) return;
+
+    try {
+      await deleteDoc(doc(db, "users", user.uid));
+
+      await deleteUser(user);
+
+      alert("Your account has been deleted")
+
+      navigate("/");
+    } catch (error) {
+      console.error("Error deleting account:", error);
+      alert("Failed to delete account");
     }
   }
 
@@ -63,13 +84,16 @@ const Profile = () => {
       
       <Paper elevation={3} sx={{ padding: 3, marginTop: 5 }}>
         <Typography variant="h4">Profile</Typography>
-        <Box mt={2}>
+        <Box mt={2} mb={3}>
           <Typography variant="h6">Name: {userData?.firstName || "N/A"}</Typography>
           <Typography variant="h6">Username: {userData?.username || "N/A"}</Typography>
           <Typography variant="h6">Email: {user.email}</Typography>
         </Box>
         <Button variant="contained" color="primary" onClick={handleLogout}>
           Log Out
+        </Button>
+        <Button variant="contained" color="primary" onClick={handleDeleteAccount}>
+          Delete Account
         </Button>
       </Paper>
     </Container>

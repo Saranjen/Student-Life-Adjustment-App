@@ -50,6 +50,9 @@ const Navbar = () => {
   const [firstName, setFirstName] = useState('');
   const [password, setPassword] = useState('');
 
+  const [loginError, setLoginError] = useState("");
+  const [signUpError, setSignUpError] = useState("")
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async currentUser => {
       setUserState(currentUser);
@@ -77,14 +80,23 @@ const Navbar = () => {
     setActiveTab(type === 'signUp' ? 1 : 0);
     setOpenModal(true);
   };
-  const handleModalClose = () => setOpenModal(false);
+  const handleModalClose = () => { 
+    setOpenModal(false);
+    setLoginError("");
+    setSignUpError("");
+  }
 
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
+    setLoginError("");
+    setSignUpError("");
+
   };
 
   const handleSignUpSubmit = async () => {
     try {
+      setSignUpError("");
+
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         email,
@@ -124,20 +136,23 @@ const Navbar = () => {
       handleModalClose();
     } catch (error) {
       console.error('Error signing up', error.message);
+
+      if (error.code === "auth/email-already-in-use") {
+        setSignUpError("Email already in use.");
+      } else {
+        setSignUpError("Error signing up. Please try again.")
+      }
     }
   };
 
   const handleLoginSubmit = async () => {
     try {
-      const userCredential = await signInWithEmailAndPassword(
-        auth,
-        email,
-        password,
-      );
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
       console.log('User logged in', userCredential.user);
       handleModalClose();
     } catch (error) {
       console.error('Error logging in:', error.message);
+      setLoginError("Invalid email and password combination. Please try again.");
     }
   };
 
@@ -231,7 +246,7 @@ const Navbar = () => {
       <Dialog open={openModal} onClose={handleModalClose}>
         <DialogTitle>{activeTab === 1 ? 'Sign Up' : 'Log In'}</DialogTitle>
         <DialogContent>
-          <Box sx={{width: '100%'}}>
+          <Box sx={{width: '500px'}}>
             <Tabs value={activeTab} onChange={handleTabChange} centered>
               <Tab label="Log In" />
               <Tab label="Sign Up" />
@@ -251,6 +266,11 @@ const Navbar = () => {
                   onChange={e => setPassword(e.target.value)}
                   fullWidth
                 />
+
+                <Typography color="error" sx={{ mt: 1, minHeight:"24px", visibility: loginError ? "visible" : "hidden" }}>
+                  {loginError || "Placeholder"}
+                </Typography>
+
                 <Button onClick={handleLoginSubmit} color="primary">
                   Log In
                 </Button>
@@ -283,6 +303,11 @@ const Navbar = () => {
                   onChange={e => setPassword(e.target.value)}
                   fullWidth
                 />
+
+                <Typography color="error" sx={{ mt: 1, minHeight:"24px", visibility: signUpError ? "visible" : "hidden" }}>
+                  {signUpError || "Placeholder"}   
+                </Typography>
+
                 <Button onClick={handleSignUpSubmit} color="primary">
                   Sign Up
                 </Button>
