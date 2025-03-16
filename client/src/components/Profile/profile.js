@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { auth, db, signOut } from "../Firebase/firebase";
-import { doc, getDoc } from "firebase/firestore";
-import { onAuthStateChanged } from "firebase/auth";
+import { doc, getDoc, deleteDoc } from "firebase/firestore";
+import { onAuthStateChanged, deleteUser } from "firebase/auth";
 import { Container, Typography, Box, CircularProgress, Paper, Button } from "@mui/material";
 
 const Profile = () => {
@@ -18,6 +18,27 @@ const Profile = () => {
       navigate("/");
     } catch (error) {
       console.error("Error logging out:", error);
+    }
+  }
+
+  const handleDeleteAccount = async () => {
+    if (user === false) return;
+
+    const confirmDelete = window.confirm("Are you sure you want to delete your account? This action cannot be undone.")
+
+    if (confirmDelete === false) return;
+
+    try {
+      await deleteDoc(doc(db, "users", user.uid));
+
+      await deleteUser(user);
+
+      alert("Your account has been deleted")
+
+      navigate("/");
+    } catch (error) {
+      console.error("Error deleting account:", error);
+      alert("Failed to delete account");
     }
   }
 
@@ -70,6 +91,9 @@ const Profile = () => {
         </Box>
         <Button variant="contained" color="primary" onClick={handleLogout}>
           Log Out
+        </Button>
+        <Button variant="contained" color="primary" onClick={handleDeleteAccount}>
+          Delete Account
         </Button>
       </Paper>
     </Container>
