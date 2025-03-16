@@ -29,6 +29,15 @@ const Profile = () => {
     if (confirmDelete === false) return;
 
     try {
+      const response = await fetch("/api/deleteUser", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: user.email })
+      });
+
+      const result = await response.json();
+      if (response.ok === false) throw new Error(result.error || "Failed to delete user from MySQL database.")
+      
       await deleteDoc(doc(db, "users", user.uid));
 
       await deleteUser(user);
