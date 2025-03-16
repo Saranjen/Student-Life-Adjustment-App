@@ -1,17 +1,35 @@
 import React, { useState } from "react";
-import { Grid, Paper, Typography, TextField, Button } from "@mui/material";
+import { Grid, Paper, Typography, TextField, Button, MenuItem, Select, InputLabel, FormControl } from "@mui/material";
+
+const buildingData = {
+  PAC: { acronym: "PAC", name: "Physical Activities Complex" },
+  MC: { acronym: "MC", name: "Mathematics and Computer" },
+  SCH: { acronym: "SCH", name: "South Campus Hall" },
+  HH: { acronym: "HH", name: "Hagey Hall"},
+  // Add all other building data here...
+};
 
 const CommentSidebar = ({ onToggle, isHidden }) => {
   const [comments, setComments] = useState([]);
-  const [newHeading, setNewHeading] = useState("");  // Heading for the comment
-  const [newComment, setNewComment] = useState("");  // Comment text
+  const [newHeading, setNewHeading] = useState("");
+  const [newComment, setNewComment] = useState("");
+  const [selectedTag, setSelectedTag] = useState(""); // Tag selected for comment
+  const [filterTag, setFilterTag] = useState(""); // Filter selected for viewing comments
 
   const handleAddComment = () => {
     if (newHeading.trim() !== "" && newComment.trim() !== "") {
-      setComments([...comments, { heading: newHeading, comment: newComment }]);
-      setNewHeading("");  // Clear heading input
-      setNewComment("");  // Clear comment input
+      setComments([
+        ...comments,
+        { heading: newHeading, comment: newComment, tag: selectedTag }
+      ]);
+      setNewHeading("");
+      setNewComment("");
+      setSelectedTag(""); // Reset tag after adding comment
     }
+  };
+
+  const handleFilterChange = (event) => {
+    setFilterTag(event.target.value);
   };
 
   return (
@@ -33,17 +51,44 @@ const CommentSidebar = ({ onToggle, isHidden }) => {
               Comments
             </Typography>
 
-            {/* Display Comments */}
+            {/* Filter Section */}
+            <FormControl fullWidth style={{ marginBottom: "16px" }}>
+              <InputLabel>Filter by Building</InputLabel>
+              <Select
+                value={filterTag}
+                onChange={handleFilterChange}
+                label="Filter by Building"
+              >
+                <MenuItem value="">All Buildings</MenuItem>
+                {Object.keys(buildingData).map((acronym) => (
+                  <MenuItem key={acronym} value={acronym}>
+                    {buildingData[acronym].name}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+
+            {/* Display Comments based on filter */}
             <div style={{ flexGrow: 1, overflowY: "auto" }}>
-              {comments.length === 0 ? (
+              {comments.filter(
+                (comment) =>
+                  !filterTag || comment.tag === filterTag
+              ).length === 0 ? (
                 <Typography color="textSecondary">No comments yet.</Typography>
               ) : (
-                comments.map((comment, index) => (
-                  <Paper key={index} style={{ padding: "8px", marginBottom: "8px" }}>
-                    <Typography variant="subtitle1" fontWeight="bold">{comment.heading}</Typography>
-                    <Typography>{comment.comment}</Typography>
-                  </Paper>
-                ))
+                comments
+                  .filter((comment) => !filterTag || comment.tag === filterTag)
+                  .map((comment, index) => (
+                    <Paper key={index} style={{ padding: "8px", marginBottom: "8px" }}>
+                      <Typography variant="subtitle1" fontWeight="bold">
+                        {comment.heading}
+                      </Typography>
+                      <Typography>{comment.comment}</Typography>
+                      <Typography variant="body2" color="textSecondary">
+                        Tagged with: {buildingData[comment.tag]?.name || "Unknown"}
+                      </Typography>
+                    </Paper>
+                  ))
               )}
             </div>
 
@@ -67,6 +112,21 @@ const CommentSidebar = ({ onToggle, isHidden }) => {
                 rows={4}
                 style={{ marginBottom: "8px" }}
               />
+              {/* Tag for the new comment */}
+              <FormControl fullWidth style={{ marginBottom: "8px" }}>
+                <InputLabel>Tag Building</InputLabel>
+                <Select
+                  value={selectedTag}
+                  onChange={(e) => setSelectedTag(e.target.value)}
+                  label="Tag Building"
+                >
+                  {Object.keys(buildingData).map((acronym) => (
+                    <MenuItem key={acronym} value={acronym}>
+                      {buildingData[acronym].name}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
               <Button
                 fullWidth
                 variant="contained"
