@@ -13,6 +13,7 @@ import Communications from '../Communications/communications';
 import GroupStudy from '../GroupStudy';
 import CalendarExample from '../Calendar/CalendarExample';
 import Profile from '../Profile/profile';
+import ContactUs from '../ContactUs';
 
 function App() {
   return (
@@ -57,6 +58,7 @@ function App() {
               <Route path="/communications" element={<Communications />} />
               <Route path="/group-study" element={<GroupStudy />} />
               <Route path="/calendar" element={<CalendarExample />} />
+              <Route path="/contact-us" element={<ContactUs />} />
               <Route path="/profile" element={<Profile />} />
             </Routes>
           </Grid>
