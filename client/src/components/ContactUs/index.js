@@ -10,8 +10,16 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import {toast, ToastContainer} from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import {useSelector} from 'react-redux';
 
 function ContactUs() {
+  // Get username and email from Redux
+  const userData = useSelector(state => state.user.userData);
+  const username = userData?.username || 'Anonymous';
+  const useremail = userData?.email || '';
+
   const [formData, setFormData] = useState({
     inquiryType: '',
     message: '',
@@ -25,15 +33,40 @@ function ContactUs() {
     }));
   };
 
-  const handleSubmit = e => {
+  const handleSubmit = async e => {
     e.preventDefault();
-    console.log('Form Data Submitted:', formData);
-    alert('Thank you! Your message has been submitted.');
-    setFormData({inquiryType: '', message: ''}); // Reset form after submission
+
+    const inquiryData = {
+      username,
+      useremail,
+      inquiryType: formData.inquiryType,
+      message: formData.message,
+    };
+
+    try {
+      const response = await fetch('/api/submitInquiry', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(inquiryData),
+      });
+
+      if (!response.ok) throw new Error('Failed to submit inquiry');
+
+      toast.success('✅ Inquiry submitted successfully!', {
+        position: 'top-center',
+        autoClose: 3000,
+      });
+
+      setFormData({inquiryType: '', message: ''});
+    } catch (error) {
+      console.error('Error submitting inquiry:', error);
+      toast.error('❌ Failed to submit inquiry.');
+    }
   };
 
   return (
     <Container maxWidth="sm">
+      <ToastContainer />
       <Box
         sx={{
           mt: 5,
@@ -52,7 +85,6 @@ function ContactUs() {
         </Typography>
 
         <form onSubmit={handleSubmit}>
-          {/* Inquiry Type Dropdown */}
           <FormControl fullWidth sx={{mb: 3}}>
             <InputLabel id="inquiry-label">Inquiry Type</InputLabel>
             <Select
@@ -70,7 +102,6 @@ function ContactUs() {
             </Select>
           </FormControl>
 
-          {/* Message Input */}
           <TextField
             name="message"
             label="Your Message"
@@ -83,7 +114,6 @@ function ContactUs() {
             sx={{mb: 3}}
           />
 
-          {/* Submit Button */}
           <Button type="submit" variant="contained" color="primary" fullWidth>
             Submit
           </Button>

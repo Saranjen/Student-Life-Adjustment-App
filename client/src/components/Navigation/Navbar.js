@@ -50,8 +50,8 @@ const Navbar = () => {
   const [firstName, setFirstName] = useState('');
   const [password, setPassword] = useState('');
 
-  const [loginError, setLoginError] = useState("");
-  const [signUpError, setSignUpError] = useState("")
+  const [loginError, setLoginError] = useState('');
+  const [signUpError, setSignUpError] = useState('');
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async currentUser => {
@@ -80,22 +80,21 @@ const Navbar = () => {
     setActiveTab(type === 'signUp' ? 1 : 0);
     setOpenModal(true);
   };
-  const handleModalClose = () => { 
+  const handleModalClose = () => {
     setOpenModal(false);
-    setLoginError("");
-    setSignUpError("");
-  }
+    setLoginError('');
+    setSignUpError('');
+  };
 
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
-    setLoginError("");
-    setSignUpError("");
-
+    setLoginError('');
+    setSignUpError('');
   };
 
   const handleSignUpSubmit = async () => {
     try {
-      setSignUpError("");
+      setSignUpError('');
 
       const userCredential = await createUserWithEmailAndPassword(
         auth,
@@ -137,22 +136,28 @@ const Navbar = () => {
     } catch (error) {
       console.error('Error signing up', error.message);
 
-      if (error.code === "auth/email-already-in-use") {
-        setSignUpError("Email already in use.");
+      if (error.code === 'auth/email-already-in-use') {
+        setSignUpError('Email already in use.');
       } else {
-        setSignUpError("Error signing up. Please try again.")
+        setSignUpError('Error signing up. Please try again.');
       }
     }
   };
 
   const handleLoginSubmit = async () => {
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(
+        auth,
+        email,
+        password,
+      );
       console.log('User logged in', userCredential.user);
       handleModalClose();
     } catch (error) {
       console.error('Error logging in:', error.message);
-      setLoginError("Invalid email and password combination. Please try again.");
+      setLoginError(
+        'Invalid email and password combination. Please try again.',
+      );
     }
   };
 
@@ -267,8 +272,15 @@ const Navbar = () => {
                   fullWidth
                 />
 
-                <Typography color="error" sx={{ mt: 1, minHeight:"24px", visibility: loginError ? "visible" : "hidden" }}>
-                  {loginError || "Placeholder"}
+                <Typography
+                  color="error"
+                  sx={{
+                    mt: 1,
+                    minHeight: '24px',
+                    visibility: loginError ? 'visible' : 'hidden',
+                  }}
+                >
+                  {loginError || 'Placeholder'}
                 </Typography>
 
                 <Button onClick={handleLoginSubmit} color="primary">
@@ -304,8 +316,15 @@ const Navbar = () => {
                   fullWidth
                 />
 
-                <Typography color="error" sx={{ mt: 1, minHeight:"24px", visibility: signUpError ? "visible" : "hidden" }}>
-                  {signUpError || "Placeholder"}   
+                <Typography
+                  color="error"
+                  sx={{
+                    mt: 1,
+                    minHeight: '24px',
+                    visibility: signUpError ? 'visible' : 'hidden',
+                  }}
+                >
+                  {signUpError || 'Placeholder'}
                 </Typography>
 
                 <Button onClick={handleSignUpSubmit} color="primary">
