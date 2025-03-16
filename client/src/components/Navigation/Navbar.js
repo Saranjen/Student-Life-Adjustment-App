@@ -190,6 +190,13 @@ const Navbar = () => {
               >
                 My Schedule
               </Button>
+              <Button
+                color="inherit"
+                onClick={() => navigate('/contact-us')}
+                sx={{ml: 2}}
+              >
+                Contact Us
+              </Button>
             </Box>
 
             <Box sx={{display: 'flex', alignItems: 'center'}}>
