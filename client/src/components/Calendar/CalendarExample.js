@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useState, useEffect} from 'react';
 import {
   Box,
   Button,
@@ -17,43 +17,48 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import {useSelector} from 'react-redux';
+import FullCalendar from '@fullcalendar/react';
+import timeGridPlugin from '@fullcalendar/timegrid';
 
 function CalendarExample() {
-  // State to store all submissions in an object
-  const [submissions, setSubmissions] = useState({});
-
-  // Form data for a new submission
+  const [submissions, setSubmissions] = useState([]);
   const [formData, setFormData] = useState({
     type: 'course',
     name: '',
     building: '',
-    day: 'Monday',
+    date: '',
     startTime: '',
     endTime: '',
     recurring: false,
   });
 
-  // State for controlling the dialog open/close
   const [open, setOpen] = useState(false);
+  const userData = useSelector(state => state.user.userData);
 
-  // Open the modal form
+  useEffect(() => {
+    if (userData?.username) {
+      fetch(`/api/getUserAddedItems?username=${userData.username}`)
+        .then(res => res.json())
+        .then(data => setSubmissions(data))
+        .catch(err => console.error('Error fetching items:', err));
+    }
+  }, [userData]);
+
   const handleOpen = () => setOpen(true);
-
-  // Close the modal and clear the form data
   const handleClose = () => {
     setOpen(false);
     setFormData({
       type: 'course',
       name: '',
       building: '',
-      day: 'Monday',
+      date: '',
       startTime: '',
       endTime: '',
       recurring: false,
     });
   };
 
-  // Handle form input changes
   const handleChange = e => {
     const {name, value, type, checked} = e.target;
     setFormData(prev => ({
@@ -62,53 +67,109 @@ function CalendarExample() {
     }));
   };
 
-  // Handle form submission and store data in the submissions object
+  function fixDateFormat(dateStr) {
+    if (!dateStr) return '2000-01-01'; // Default fallback to avoid errors
+    return dateStr.substring(0, 10);
+  }
+
+  function fixTimeFormat(timeStr) {
+    if (!timeStr) return '00:00'; // Default fallback
+    return timeStr.substring(0, 5);
+  }
+
+  const combineDateTime = (dateStr, hhmm) => `${dateStr}T${hhmm}:00`;
+
   const handleSubmit = e => {
     e.preventDefault();
-    const {name, building, startTime, endTime} = formData;
-
-    // Basic validation for required fields
-    if (!name || !building || !startTime || !endTime) {
+    if (
+      !formData.name ||
+      !formData.building ||
+      !formData.date ||
+      !formData.startTime ||
+      !formData.endTime
+    ) {
       alert('Please fill out all required fields.');
       return;
     }
 
-    // Create a unique key using the current timestamp
-    const uniqueKey = Date.now().toString();
+    const finalData = {
+      ...formData,
+      username: userData?.username || 'anonymous',
+    };
 
-    // Update the submissions object in state
-    setSubmissions(prev => ({
-      ...prev,
-      [uniqueKey]: formData,
-    }));
+    fetch('/api/createAddedItem', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(finalData),
+    })
+      .then(response =>
+        response.ok ? response.json() : Promise.reject('Failed to add item'),
+      )
+      .then(data => {
+        const newEvent = {
+          itemId: data.itemId,
+          Type: formData.type,
+          Name: formData.name,
+          Building: formData.building,
+          Date: formData.date,
+          StartTime: formData.startTime,
+          EndTime: formData.endTime,
+          recurring: formData.recurring ? 1 : 0,
+        };
 
-    // Clear the form and close the modal
-    setFormData({
-      type: 'course',
-      name: '',
-      building: '',
-      day: 'Monday',
-      startTime: '',
-      endTime: '',
-      recurring: false,
-    });
-    setOpen(false);
+        setSubmissions(prev => [...prev, newEvent]);
+
+        setTimeout(() => setSubmissions(prev => [...prev]), 100);
+
+        handleClose();
+      })
+      .catch(error => console.error(error));
   };
+
+  const handleEventClick = info => {
+    if (window.confirm(`Delete event: "${info.event.title}" ?`)) {
+      fetch(`/api/deleteAddedItem/${info.event.id}`, {method: 'DELETE'})
+        .then(response =>
+          response.ok
+            ? response.json()
+            : Promise.reject('Failed to delete event'),
+        )
+        .then(() => {
+          setSubmissions(prev =>
+            prev.filter(item => item.itemId !== parseInt(info.event.id, 10)),
+          );
+        })
+        .catch(err => console.error('Error deleting event:', err));
+    }
+  };
+
+  const calendarEvents = submissions
+    .filter(item => item.Date && item.StartTime && item.EndTime)
+    .map(item => ({
+      id: String(item.itemId || item.id || Math.random()),
+      title: `${item.Type}: ${item.Name} (${item.Building})`,
+      start: combineDateTime(
+        fixDateFormat(item.Date),
+        fixTimeFormat(item.StartTime),
+      ),
+      end: combineDateTime(
+        fixDateFormat(item.Date),
+        fixTimeFormat(item.EndTime),
+      ),
+      allDay: false,
+    }));
 
   return (
     <Box sx={{p: 3}}>
-      {/* Button to open the Add Items modal */}
       <Button variant="contained" onClick={handleOpen} sx={{mb: 3}}>
         Add Items
       </Button>
 
-      {/* Modal Dialog for the form */}
       <Dialog open={open} onClose={handleClose} fullWidth>
         <DialogTitle>Add Event</DialogTitle>
         <DialogContent>
           <Box component="form" onSubmit={handleSubmit}>
             <Grid container spacing={2} sx={{mt: 1}}>
-              {/* Type Field */}
               <Grid item xs={12} sm={6}>
                 <FormControl fullWidth>
                   <InputLabel id="type-label">Type</InputLabel>
@@ -124,8 +185,6 @@ function CalendarExample() {
                   </Select>
                 </FormControl>
               </Grid>
-
-              {/* Name Field */}
               <Grid item xs={12} sm={6}>
                 <TextField
                   label="Name"
@@ -136,8 +195,6 @@ function CalendarExample() {
                   required
                 />
               </Grid>
-
-              {/* Building Acronym Field */}
               <Grid item xs={12} sm={6}>
                 <TextField
                   label="Building Acronym"
@@ -148,30 +205,18 @@ function CalendarExample() {
                   required
                 />
               </Grid>
-
-              {/* Day of the Week Field */}
               <Grid item xs={12} sm={6}>
-                <FormControl fullWidth>
-                  <InputLabel id="day-label">Day of the Week</InputLabel>
-                  <Select
-                    labelId="day-label"
-                    label="Day of the Week"
-                    name="day"
-                    value={formData.day}
-                    onChange={handleChange}
-                  >
-                    <MenuItem value="Sunday">Sunday</MenuItem>
-                    <MenuItem value="Monday">Monday</MenuItem>
-                    <MenuItem value="Tuesday">Tuesday</MenuItem>
-                    <MenuItem value="Wednesday">Wednesday</MenuItem>
-                    <MenuItem value="Thursday">Thursday</MenuItem>
-                    <MenuItem value="Friday">Friday</MenuItem>
-                    <MenuItem value="Saturday">Saturday</MenuItem>
-                  </Select>
-                </FormControl>
+                <TextField
+                  label="Date"
+                  name="date"
+                  type="date"
+                  fullWidth
+                  value={formData.date}
+                  onChange={handleChange}
+                  InputLabelProps={{shrink: true}}
+                  required
+                />
               </Grid>
-
-              {/* Time From Field */}
               <Grid item xs={12} sm={6}>
                 <TextField
                   label="Time From"
@@ -184,8 +229,6 @@ function CalendarExample() {
                   required
                 />
               </Grid>
-
-              {/* Time Until Field */}
               <Grid item xs={12} sm={6}>
                 <TextField
                   label="Time Until"
@@ -198,8 +241,6 @@ function CalendarExample() {
                   required
                 />
               </Grid>
-
-              {/* Recurring Checkbox */}
               <Grid item xs={12}>
                 <FormControlLabel
                   control={
@@ -217,20 +258,28 @@ function CalendarExample() {
         </DialogContent>
         <DialogActions>
           <Button onClick={handleClose}>Cancel</Button>
-          <Button variant="contained" onClick={handleSubmit}>
+          <Button variant="contained" type="submit" onClick={handleSubmit}>
             Add to Calendar
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Submissions Section */}
-      <Paper elevation={3} sx={{p: 3}}>
+      <Paper sx={{mt: 4, p: 2}}>
         <Typography variant="h5" gutterBottom>
-          Submissions
+          My Weekly/Daily Calendar
         </Typography>
-        <Box component="pre" sx={{backgroundColor: '#f3f3f3', p: 2}}>
-          {JSON.stringify(submissions, null, 2)}
-        </Box>
+        <FullCalendar
+          plugins={[timeGridPlugin]}
+          initialView="timeGridWeek"
+          headerToolbar={{
+            left: 'prev,next today',
+            center: 'title',
+            right: 'timeGridWeek,timeGridDay',
+          }}
+          events={calendarEvents}
+          eventClick={handleEventClick}
+          height="500px"
+        />
       </Paper>
     </Box>
   );

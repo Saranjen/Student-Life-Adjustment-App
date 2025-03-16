@@ -1,5 +1,6 @@
+// src/Navigation/Navbar.js
 import React, {useEffect, useState} from 'react';
-import {useParams, useNavigate} from 'react-router-dom';
+import {useNavigate} from 'react-router-dom';
 import {
   AppBar,
   Toolbar,
@@ -7,7 +8,6 @@ import {
   Button,
   Container,
   Dialog,
-  DialogActions,
   DialogContent,
   DialogTitle,
   TextField,
@@ -18,22 +18,33 @@ import {
   IconButton,
 } from '@mui/material';
 
+import {useSelector, useDispatch} from 'react-redux';
+import {setUser, clearUser} from '../../store/UserSlice';
+
 import {
   auth,
   db,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from '../Firebase/firebase';
-import {onAuthStateChanged, signOut} from 'firebase/auth';
+import {onAuthStateChanged} from 'firebase/auth';
 import {doc, setDoc, getDoc} from 'firebase/firestore';
-
 
 const Navbar = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [userData, setUserData] = useState(null);
+  const dispatch = useDispatch();
+
+  // userData is stored in Redux
+  const userData = useSelector(state => state.user.userData);
+
+  // local state just for the "user" object from Firebase
+  const [user, setUserState] = useState(null);
+
+  // Modal states
   const [openModal, setOpenModal] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
+
+  // Form fields
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [firstName, setFirstName] = useState('');
@@ -44,22 +55,26 @@ const Navbar = () => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async currentUser => {
-      setUser(currentUser);
+      setUserState(currentUser);
 
       if (currentUser) {
+        // Retrieve Firestore data
         const userRef = doc(db, 'users', currentUser.uid);
         const userSnap = await getDoc(userRef);
 
         if (userSnap.exists()) {
-          setUserData(userSnap.data());
+          const fetchedData = userSnap.data();
+          // Dispatch to Redux
+          dispatch(setUser(fetchedData));
         }
       } else {
-        setUserData(null);
+        // Clear user data in Redux
+        dispatch(clearUser());
       }
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [dispatch]);
 
   const handleModalOpen = type => {
     setActiveTab(type === 'signUp' ? 1 : 0);
@@ -89,30 +104,35 @@ const Navbar = () => {
       );
       const user = userCredential.user;
 
-      // Save user details in Firestore
-      await setDoc(doc(db, 'users', user.uid), {
+      // Build the user data object
+      const newUserData = {
         uid: user.uid,
         email,
         username,
         firstName,
         createdAt: new Date(),
-      });
+      };
 
-      // Now store the user in your SQL table by calling the API endpoint
+      // Save user details in Firestore
+      await setDoc(doc(db, 'users', user.uid), newUserData);
+
+      // Optionally store user in SQL
       await fetch('/api/createUser', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
-          firstName, // or use a field like Name
+          firstName,
           username,
           email,
-          uid: user.uid, // Optionally pass uid if needed
+          uid: user.uid,
         }),
       });
 
       console.log('User signed up:', user);
+
+      // Update Redux store
+      dispatch(setUser(newUserData));
+
       handleModalClose();
     } catch (error) {
       console.error('Error signing up', error.message);
@@ -215,6 +235,7 @@ const Navbar = () => {
         </Container>
       </AppBar>
 
+      {/* Modal */}
       <Dialog open={openModal} onClose={handleModalClose}>
         <DialogTitle>{activeTab === 1 ? 'Sign Up' : 'Log In'}</DialogTitle>
         <DialogContent>
