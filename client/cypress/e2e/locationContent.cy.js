@@ -1,14 +1,21 @@
-//Cypress E2E Test for the Last Marker (PAC)
+//Cypress E2E Test for the PAC Marker
 describe('PAC Page Tests', () => {
-  it('can view PAC page', () => {
+  it('can find and view PAC page using the filter', () => {
     cy.visit('/');
 
-    cy.wait(5000);
-    cy.get('.leaflet-marker-icon').last().click();
+    cy.get('.leaflet-marker-icon').should('be.visible');
+
+    cy.get('input[placeholder="Enter building name or acronym..."]')
+      .clear()
+      .type('PAC');
+
+    cy.get('.leaflet-marker-icon').should('have.length', 1);
+
+    cy.get('.leaflet-marker-icon').click();
 
     cy.url().should('include', '/PAC');
 
-    cy.contains('Physical Activities Complex');
+    cy.contains('Physical Activities Complex', {timeout: 10000});
     cy.contains('PAC');
     cy.contains('Fitness centre');
     cy.contains('Floor 1');
@@ -36,16 +43,16 @@ describe('SCH Page Tests', () => {
 });
 
 //Cypress E2E Test for the First Marker (PAC)
-describe('HH Page Tests', () => {
-  it('can view HH page', () => {
+describe('BMH Page Tests', () => {
+  it('can view BMH page', () => {
     cy.visit('/');
     cy.wait(5000);
     cy.get('.leaflet-marker-icon').first().click();
 
-    cy.url().should('include', '/HH');
+    cy.url().should('include', '/BMH');
 
-    cy.contains('Hagey Hall');
-    cy.contains('Lecture Halls');
-    cy.contains('Floor 1');
+    cy.contains('B.C. Matthews Hall');
+    cy.contains('Parking');
+    cy.contains('1st Floor');
   });
 });
