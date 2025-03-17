@@ -55,7 +55,8 @@ app.post("/api/getBuildingInfo", (req, res) => {
               'id', f.id,
               'floor_number', f.floor_number,
               'floor_name', f.floor_name,
-              'floor_path', f.floor_path
+              'floor_path', f.floor_path,
+              'floorplan_link', f.floorplan_link  -- ✅ Fetches the floor plan link
             )
           )
           FROM building_floors f
@@ -64,9 +65,9 @@ app.post("/api/getBuildingInfo", (req, res) => {
       FROM buildings b;
     `;
 
-    connection.query(sql, (error, results, fields) => {
+    connection.query(sql, (error, results) => {
         if (error) {
-            console.error(error.message);
+            console.error("Error fetching building info:", error.message);
             return res.status(500).send({ error: error.message });
         }
 
@@ -94,6 +95,7 @@ app.post("/api/getBuildingInfo", (req, res) => {
 
     connection.end();
 });
+
 
 app.post("/api/getBuildingGeocodes", (req, res) => {
     let connection = mysql.createConnection(config);
@@ -313,3 +315,30 @@ app.post("/api/submitInquiry", (req, res) => {
 });
 
 app.listen(port, () => console.log(`Listening on port ${port}`));
+
+app.get("/api/getFloorPlan/:building/:floor", (req, res) => {
+    let connection = mysql.createConnection(config);
+    const { building, floor } = req.params;
+
+    const sql = `
+      SELECT floorplan_link 
+      FROM building_floors 
+      WHERE building_acronym = ? AND floor_name = ?
+    `;
+
+    connection.query(sql, [building, floor], (error, results) => {
+        if (error) {
+            console.error("Error fetching floor plan link:", error.message);
+            return res.status(500).send({ error: error.message });
+        }
+
+        if (results.length > 0) {
+            res.json({ floorplan_link: results[0].floorplan_link });
+        } else {
+            res.status(404).json({ error: "Floor plan not found" });
+        }
+
+        connection.end();
+    });
+});
+
