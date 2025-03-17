@@ -69,7 +69,7 @@ const CommentSidebar = ({ user, isHidden }) => {
           <Paper
             elevation={3}
             style={{
-              height: "300%",
+              height: "189%",
               padding: "16px",
               display: "flex",
               flexDirection: "column",
