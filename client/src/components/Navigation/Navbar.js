@@ -249,7 +249,7 @@ const Navbar = () => {
 
       {/* Modal */}
       <Dialog open={openModal} onClose={handleModalClose}>
-        <DialogTitle>{activeTab === 1 ? 'Sign Up' : 'Log In'}</DialogTitle>
+        <DialogTitle>{activeTab === 1 ? 'Sign Up for NavigateUW' : 'Log In to NavigateUW'}</DialogTitle>
         <DialogContent>
           <Box sx={{width: '500px'}}>
             <Tabs value={activeTab} onChange={handleTabChange} centered>
