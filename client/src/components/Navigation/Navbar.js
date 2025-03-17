@@ -283,7 +283,11 @@ const Navbar = () => {
                   {loginError || 'Placeholder'}
                 </Typography>
 
-                <Button onClick={handleLoginSubmit} color="primary">
+                <Button
+                  onClick={handleLoginSubmit}
+                  data-cy="submit-btn"
+                  color="primary"
+                >
                   Log In
                 </Button>
               </Box>
