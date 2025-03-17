@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import { render, fireEvent, screen } from'@testing-library/react';
-import Navbar from  '../components/Navigation/Navbar';
+import Navbar from  '../../components/Navigation/Navbar';
 import { BrowserRouter as Router } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
