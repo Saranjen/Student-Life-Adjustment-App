@@ -30,6 +30,8 @@ import {
 import {onAuthStateChanged} from 'firebase/auth';
 import {doc, setDoc, getDoc} from 'firebase/firestore';
 
+import ForgotPassWordModal from '../PasswordForget';
+
 const Navbar = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -52,6 +54,8 @@ const Navbar = () => {
 
   const [loginError, setLoginError] = useState('');
   const [signUpError, setSignUpError] = useState('');
+
+  const [forgotPaswordOpen, setForgotPasswordOpen] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async currentUser => {
@@ -290,6 +294,14 @@ const Navbar = () => {
                 >
                   Log In
                 </Button>
+                <Button
+                  onClick={() => setForgotPasswordOpen(true)}
+                  data-cy="submit-btn"
+                  color="primary"
+                >
+                  Forgot Password?
+                </Button>
+                <ForgotPassWordModal open = {forgotPaswordOpen} onClose={() => setForgotPasswordOpen(false) } />
               </Box>
             )}
 
