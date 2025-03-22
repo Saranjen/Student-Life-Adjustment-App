@@ -96,7 +96,6 @@ app.post("/api/getBuildingInfo", (req, res) => {
     connection.end();
 });
 
-
 app.post("/api/getBuildingGeocodes", (req, res) => {
     let connection = mysql.createConnection(config);
 
@@ -167,7 +166,7 @@ app.post("/api/createUser", (req, res) => {
 app.post("/api/deleteUser", (req, res) => {
     const { email } = req.body;
 
-    console.log("we made it", req.body)
+    console.log("we made it", req.body);
 
     if (!email) {
         return res.status(400).json({ error: "Email is required" });
@@ -175,22 +174,20 @@ app.post("/api/deleteUser", (req, res) => {
 
     let connection = mysql.createConnection(config);
 
-    const sql = "DELETE FROM Users WHERE email = ?"; 
+    const sql = "DELETE FROM Users WHERE email = ?";
     connection.query(sql, [email], (err, result) => {
         if (err) {
             console.error("Error deleting user:", err);
-            return res.status(500).json({ error: "Failed to delete from MySQL database"});
+            return res.status(500).json({ error: "Failed to delete from MySQL database" });
         }
 
         if (result.affectedRows === 0) {
-            return res.status(404).json({ error: "User not found in MySQL database"});
+            return res.status(404).json({ error: "User not found in MySQL database" });
         }
 
         res.json({ message: "User deleted from MySQL successfully" });
     });
 });
-
-
 
 app.post("/api/createAddedItem", (req, res) => {
     const connection = mysql.createConnection(config);
@@ -314,6 +311,58 @@ app.post("/api/submitInquiry", (req, res) => {
     });
 });
 
+app.post("/api/createStudyGroup", (req, res) => {
+    const connection = mysql.createConnection(config);
+    const { title, subject, members, type, recurring, buildingCode, roomNumber, date, startTime, endTime, createdBy } =
+        req.body;
+
+    const sql = `
+      INSERT INTO StudyGroups
+      (title, subject, members, type, recurring, buildingCode, roomNumber, date, startTime, endTime, createdBy)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+    const data = [
+        title,
+        subject,
+        members,
+        type,
+        recurring ? 1 : 0,
+        buildingCode,
+        roomNumber,
+        date,
+        startTime,
+        endTime,
+        createdBy,
+    ];
+
+    connection.query(sql, data, (error, results) => {
+        if (error) {
+            console.error("Error inserting study group:", error.message);
+            res.status(500).json({ error: error.message });
+        } else {
+            res.status(200).json({ message: "Study Group created", groupId: results.insertId });
+        }
+        connection.end();
+    });
+});
+
+app.get("/api/getStudyGroups", (req, res) => {
+    let connection = mysql.createConnection(config);
+    const sql = `
+      SELECT * FROM StudyGroups
+      WHERE Date >= CURDATE()
+      ORDER BY Date ASC
+    `;
+    connection.query(sql, (error, results) => {
+        if (error) {
+            console.error("Error fetching study groups:", error.message);
+            return res.status(500).json({ error: error.message });
+        }
+        res.json(results);
+        connection.end();
+    });
+});
+
 app.listen(port, () => console.log(`Listening on port ${port}`));
 
 app.get("/api/getFloorPlan/:building/:floor", (req, res) => {
@@ -341,4 +390,3 @@ app.get("/api/getFloorPlan/:building/:floor", (req, res) => {
         connection.end();
     });
 });
-

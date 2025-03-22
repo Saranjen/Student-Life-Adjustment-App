@@ -10,10 +10,12 @@ import BuildingPage from './BuildingPage';
 
 import 'leaflet/dist/leaflet.css';
 import Communications from '../Communications/communications';
-import GroupStudy from '../GroupStudy/index';
+import GroupStudy from '../GroupStudy/GroupStudy';
 import CalendarExample from '../Calendar/CalendarExample';
 import Profile from '../Profile/profile';
 import ContactUs from '../ContactUs';
+import JoinedStudyGroup from '../GroupStudy/joinedStudyGroup';
+import CreatedStudyGroups from '../GroupStudy/createdStudyGroups';
 
 function App() {
   const [isSidebarHidden, setIsSidebarHidden] = useState(false); // State to toggle sidebar visibility
@@ -127,6 +129,11 @@ function App() {
               <Route path="/calendar" element={<CalendarExample />} />
               <Route path="/contact-us" element={<ContactUs />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/my-joined-groups" element={<JoinedStudyGroup />} />
+              <Route
+                path="/my-created-groups"
+                element={<CreatedStudyGroups />}
+              />
             </Routes>
           </Grid>
         </Grid>
