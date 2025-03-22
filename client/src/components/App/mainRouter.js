@@ -1,19 +1,21 @@
-import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { Grid, Box } from '@mui/material';
+import React, {useState} from 'react';
+import {BrowserRouter as Router, Routes, Route} from 'react-router-dom';
+import {Grid, Box} from '@mui/material';
 import Navbar from '../Navigation/Navbar';
 import CommentSidebar from '../CommentSidebar/CommentSidebar';
-import { Provider } from 'react-redux';
-import { store } from '../../store/index';
+import {Provider} from 'react-redux';
+import {store} from '../../store/index';
 import Map from './map';
 import BuildingPage from './BuildingPage';
 
 import 'leaflet/dist/leaflet.css';
 import Communications from '../Communications/communications';
-import GroupStudy from '../GroupStudy';
+import GroupStudy from '../GroupStudy/GroupStudy';
 import CalendarExample from '../Calendar/CalendarExample';
 import Profile from '../Profile/profile';
 import ContactUs from '../ContactUs';
+import JoinedStudyGroup from '../GroupStudy/joinedStudyGroup';
+import CreatedStudyGroups from '../GroupStudy/createdStudyGroups';
 
 function App() {
   const [isSidebarHidden, setIsSidebarHidden] = useState(false); // State to toggle sidebar visibility
@@ -51,10 +53,36 @@ function App() {
               cursor: 'pointer',
             }}
           >
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-around', height: '16px', width: '24px' }}>
-              <div style={{ height: '3px', backgroundColor: '#fff', borderRadius: '2px' }}></div>
-              <div style={{ height: '3px', backgroundColor: '#fff', borderRadius: '2px' }}></div>
-              <div style={{ height: '3px', backgroundColor: '#fff', borderRadius: '2px' }}></div>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-around',
+                height: '16px',
+                width: '24px',
+              }}
+            >
+              <div
+                style={{
+                  height: '3px',
+                  backgroundColor: '#fff',
+                  borderRadius: '2px',
+                }}
+              ></div>
+              <div
+                style={{
+                  height: '3px',
+                  backgroundColor: '#fff',
+                  borderRadius: '2px',
+                }}
+              ></div>
+              <div
+                style={{
+                  height: '3px',
+                  backgroundColor: '#fff',
+                  borderRadius: '2px',
+                }}
+              ></div>
             </div>
           </button>
         </Box>
@@ -76,7 +104,10 @@ function App() {
               transition: 'width 0.3s ease', // Smooth transition for hiding/showing sidebar
             }}
           >
-            <CommentSidebar onToggle={handleToggleSidebar} isHidden={isSidebarHidden} />
+            <CommentSidebar
+              onToggle={handleToggleSidebar}
+              isHidden={isSidebarHidden}
+            />
           </Grid>
 
           {/* Main Content Grid - dynamically adjust based on sidebar visibility */}
@@ -98,6 +129,11 @@ function App() {
               <Route path="/calendar" element={<CalendarExample />} />
               <Route path="/contact-us" element={<ContactUs />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/my-joined-groups" element={<JoinedStudyGroup />} />
+              <Route
+                path="/my-created-groups"
+                element={<CreatedStudyGroups />}
+              />
             </Routes>
           </Grid>
         </Grid>
