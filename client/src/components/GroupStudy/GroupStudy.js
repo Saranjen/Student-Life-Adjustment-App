@@ -11,6 +11,7 @@ import {
 import {styled} from '@mui/material/styles';
 import CreateStudyGroupForm from './CreateStudyGroupForm';
 import {useNavigate} from 'react-router-dom';
+import {useSelector} from 'react-redux';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -25,12 +26,23 @@ const StyledButton = styled(Button)(({theme}) => ({
   '&:hover': {backgroundColor: theme.palette.primary.dark},
 }));
 
+const RedBox = styled('div')({
+  fontWeight: 'bold',
+  color: 'red',
+  border: '1px solid red',
+  borderRadius: '8px',
+  padding: '8px',
+  textAlign: 'center',
+  width: '100%',
+});
+
 const formatDate = dateStr =>
   new Date(dateStr).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
   });
+
 const formatTime = timeStr => {
   const [hours, minutes] = timeStr.split(':');
   const date = new Date();
@@ -44,11 +56,16 @@ const GroupStudy = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState('');
   const navigate = useNavigate();
+  const userData = useSelector(state => state.user.userData);
+  const username = userData?.username || 'Anonymous';
 
   const fetchGroups = async () => {
     try {
-      const response = await fetch('/api/getStudyGroups');
+      const response = await fetch(
+        `/api/getStudyGroupsWithMemberCounts?username=${username}`,
+      );
       const data = await response.json();
+      console.log(data); // Check if alreadyJoined is coming properly
       setStudyGroups(data);
     } catch (err) {
       console.error('Failed to fetch study groups:', err);
@@ -58,6 +75,36 @@ const GroupStudy = () => {
   useEffect(() => {
     fetchGroups();
   }, []);
+
+  const handleJoinGroup = async groupId => {
+    try {
+      const res = await fetch('/api/addGroupMember', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({groupId, username}),
+      });
+      if (!res.ok) throw new Error('Failed to join the group');
+
+      // Optimistically update state (optional)
+      setStudyGroups(prevGroups =>
+        prevGroups.map(group =>
+          group.groupId === groupId
+            ? {
+                ...group,
+                joinedMembers: group.joinedMembers + 1,
+                alreadyJoined: 1,
+              }
+            : group,
+        ),
+      );
+
+      // Optionally still fetch for safety
+      // fetchGroups();
+    } catch (err) {
+      console.error('Join Error:', err);
+      alert('Failed to join the study group');
+    }
+  };
 
   const filteredGroups = filter
     ? studyGroups.filter(group =>
@@ -110,34 +157,58 @@ const GroupStudy = () => {
           </StyledButton>
         </Grid>
 
-        {filteredGroups.map(group => (
-          <Grid item xs={12} sm={6} md={4} key={group.id}>
-            <StyledCard>
-              <CardContent>
-                <Typography variant="h6">{group.title}</Typography>
-                <Typography variant="subtitle1" color="textSecondary">
-                  {group.subject}
-                </Typography>
-                <Typography>Members: {group.members}</Typography>
-                <Typography>Type: {group.type}</Typography>
-                <Typography>
-                  Room: {group.buildingCode} {group.roomNumber}
-                </Typography>
-                <Typography>Date: {formatDate(group.date)}</Typography>
-                <Typography>
-                  Time: {formatTime(group.startTime)} -{' '}
-                  {formatTime(group.endTime)}
-                </Typography>
-                <Typography>Created By: {group.createdBy}</Typography>
-              </CardContent>
-              <CardActions>
-                <StyledButton size="small" color="primary">
-                  Join Group
-                </StyledButton>
-              </CardActions>
-            </StyledCard>
-          </Grid>
-        ))}
+        {filteredGroups.map(group => {
+          const isCreator = group.createdBy === username;
+          const isFull = group.joinedMembers >= group.members;
+          const hasJoined = group.alreadyJoined;
+
+          return (
+            <Grid item xs={12} sm={6} md={4} key={group.groupId}>
+              <StyledCard>
+                <CardContent>
+                  <Typography variant="h6">{group.title}</Typography>
+                  <Typography variant="subtitle1" color="textSecondary">
+                    {group.subject}
+                  </Typography>
+                  <Typography>
+                    Members: {group.joinedMembers} / {group.members}
+                  </Typography>
+                  <Typography>Type: {group.type}</Typography>
+                  <Typography>
+                    Room: {group.buildingCode} {group.roomNumber}
+                  </Typography>
+                  <Typography>Date: {formatDate(group.date)}</Typography>
+                  <Typography>
+                    Time: {formatTime(group.startTime)} -{' '}
+                    {formatTime(group.endTime)}
+                  </Typography>
+                  <Typography>Created By: {group.createdBy}</Typography>
+                </CardContent>
+                <CardActions>
+                  {isCreator ? (
+                    <StyledButton size="small" color="primary" disabled>
+                      Your Group
+                    </StyledButton>
+                  ) : isFull ? (
+                    <RedBox>Max Capacity</RedBox>
+                  ) : hasJoined ? (
+                    <StyledButton size="small" color="primary" disabled>
+                      Joined
+                    </StyledButton>
+                  ) : (
+                    <StyledButton
+                      size="small"
+                      color="primary"
+                      onClick={() => handleJoinGroup(group.groupId)}
+                    >
+                      Join Group
+                    </StyledButton>
+                  )}
+                </CardActions>
+              </StyledCard>
+            </Grid>
+          );
+        })}
       </Grid>
 
       <CreateStudyGroupForm

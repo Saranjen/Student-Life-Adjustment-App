@@ -363,6 +363,176 @@ app.get("/api/getStudyGroups", (req, res) => {
     });
 });
 
+app.get("/api/getStudyGroupsWithMemberCounts", (req, res) => {
+    const { username } = req.query;
+    const connection = mysql.createConnection(config);
+
+    const sql = `
+      SELECT sg.*,
+             (SELECT COUNT(*) FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId) AS joinedMembers,
+             EXISTS (SELECT 1 FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId AND sgm.username = ?) AS alreadyJoined
+      FROM StudyGroups sg
+      WHERE sg.date >= CURDATE()
+      ORDER BY sg.date ASC
+    `;
+
+    connection.query(sql, [username], (err, results) => {
+        if (err) {
+            console.error("Error fetching study groups:", err.message);
+            return res.status(500).json({ error: err.message });
+        }
+        res.json(results);
+        connection.end();
+    });
+});
+
+app.get("/api/getUserCreatedGroups", (req, res) => {
+    const { username, filter } = req.query;
+    const connection = mysql.createConnection(config);
+
+    let sql = `
+      SELECT * FROM StudyGroups 
+      WHERE createdBy = ?
+    `;
+
+    if (filter === "upcoming") {
+        sql += " AND date >= CURDATE()";
+    } else if (filter === "past") {
+        sql += " AND date < CURDATE()";
+    }
+
+    sql += " ORDER BY date ASC";
+
+    connection.query(sql, [username], (err, results) => {
+        if (err) {
+            console.error("Error fetching user created groups:", err);
+            return res.status(500).json({ error: err.message });
+        }
+        res.json(results);
+        connection.end();
+    });
+});
+
+app.post("/api/addGroupMember", (req, res) => {
+    const { groupId, username } = req.body;
+    if (!groupId || !username) {
+        return res.status(400).json({ error: "Missing groupId or username" });
+    }
+
+    const connection = mysql.createConnection(config);
+
+    // Check if user already joined
+    const checkQuery = `SELECT * FROM StudyGroupMembers WHERE groupId = ? AND username = ?`;
+    connection.query(checkQuery, [groupId, username], (checkErr, checkResult) => {
+        if (checkErr) {
+            console.error("Check error:", checkErr);
+            return res.status(500).json({ error: "Database check failed" });
+        }
+
+        if (checkResult.length > 0) {
+            // User already joined
+            return res.status(409).json({ message: "User already joined this group" });
+        }
+
+        // If not joined, insert
+        const insertQuery = `INSERT INTO StudyGroupMembers (groupId, username, joinedAt) VALUES (?, ?, NOW())`;
+        connection.query(insertQuery, [groupId, username], (insertErr) => {
+            if (insertErr) {
+                console.error("Insert error:", insertErr);
+                return res.status(500).json({ error: "Failed to join group" });
+            }
+            res.status(200).json({ message: "Joined group successfully" });
+        });
+    });
+});
+
+app.post("/api/updateStudyGroup", (req, res) => {
+    const connection = mysql.createConnection(config);
+    const { groupId, title, subject, buildingCode, roomNumber, date, startTime, endTime } = req.body;
+
+    const sql = `
+      UPDATE StudyGroups
+      SET title = ?, subject = ?, buildingCode = ?, roomNumber = ?, date = ?, startTime = ?, endTime = ?
+      WHERE groupId = ?
+    `;
+    connection.query(sql, [title, subject, buildingCode, roomNumber, date, startTime, endTime, groupId], (error) => {
+        if (error) return res.status(500).json({ error: error.message });
+        res.json({ message: "Study group updated successfully" });
+    });
+    connection.end();
+});
+
+app.delete("/api/deleteStudyGroup/:groupId", (req, res) => {
+    const { groupId } = req.params;
+    let connection = mysql.createConnection(config);
+
+    // Delete from StudyGroupMembers first due to FK constraint
+    const deleteMembersSQL = "DELETE FROM StudyGroupMembers WHERE groupId = ?";
+    connection.query(deleteMembersSQL, [groupId], (err, memberResult) => {
+        if (err) {
+            console.error("Error deleting study group members:", err);
+            return res.status(500).json({ error: "Failed to delete study group members" });
+        }
+
+        // Then delete the Study Group
+        const deleteGroupSQL = "DELETE FROM StudyGroups WHERE groupId = ?";
+        connection.query(deleteGroupSQL, [groupId], (err, groupResult) => {
+            if (err) {
+                console.error("Error deleting study group:", err);
+                return res.status(500).json({ error: "Failed to delete study group" });
+            }
+
+            if (groupResult.affectedRows === 0) {
+                return res.status(404).json({ error: "Study group not found" });
+            }
+
+            res.status(200).json({ message: "Study group deleted successfully" });
+        });
+    });
+});
+
+app.get("/api/getJoinedStudyGroups", (req, res) => {
+    const { username } = req.query;
+    const connection = mysql.createConnection(config);
+
+    const sql = `
+      SELECT sg.*, 
+        (SELECT COUNT(*) FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId) AS joinedMembers
+      FROM StudyGroups sg
+      INNER JOIN StudyGroupMembers sgm ON sg.groupId = sgm.groupId
+      WHERE sgm.username = ?
+    `;
+
+    connection.query(sql, [username], (err, results) => {
+        if (err) {
+            console.error("Error fetching joined groups:", err.message);
+            return res.status(500).json({ error: err.message });
+        }
+
+        const upcoming = results.filter((group) => new Date(group.date) >= new Date());
+        const past = results.filter((group) => new Date(group.date) < new Date());
+
+        res.json({ upcoming, past });
+        connection.end();
+    });
+});
+
+app.post("/api/leaveStudyGroup", (req, res) => {
+    const { groupId, username } = req.body;
+    const connection = mysql.createConnection(config);
+
+    const sql = `DELETE FROM StudyGroupMembers WHERE groupId = ? AND username = ?`;
+
+    connection.query(sql, [groupId, username], (err, result) => {
+        if (err) {
+            console.error("Error leaving group:", err.message);
+            return res.status(500).json({ error: err.message });
+        }
+        res.json({ message: "Successfully left the group" });
+        connection.end();
+    });
+});
+
 app.listen(port, () => console.log(`Listening on port ${port}`));
 
 app.get("/api/getFloorPlan/:building/:floor", (req, res) => {

@@ -52,6 +52,7 @@ const CreateStudyGroupForm = ({open, handleClose, fetchGroups}) => {
     endTime: '',
   });
 
+  // ✅ Handle form changes
   const handleChange = e => {
     const {name, value, checked, type} = e.target;
     setGroup(prev => ({
@@ -60,6 +61,7 @@ const CreateStudyGroupForm = ({open, handleClose, fetchGroups}) => {
     }));
   };
 
+  // ✅ Submit and insert creator into StudyGroupMembers
   const handleSubmit = async e => {
     e.preventDefault();
     try {
@@ -70,6 +72,18 @@ const CreateStudyGroupForm = ({open, handleClose, fetchGroups}) => {
       });
 
       if (!response.ok) throw new Error('Failed to create study group');
+      const result = await response.json();
+      const newGroupId = result.groupId;
+
+      await fetch('/api/addGroupMember', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          groupId: newGroupId,
+          username: createdBy,
+        }),
+      });
+
       fetchGroups();
       setGroup({
         title: '',
