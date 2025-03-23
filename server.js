@@ -386,22 +386,24 @@ app.get("/api/getStudyGroupsWithMemberCounts", (req, res) => {
     });
 });
 
-app.get("/api/getUserCreatedGroups", (req, res) => {
+app.get("/api/getUserCreatedGroupsWithMemberCounts", (req, res) => {
     const { username, filter } = req.query;
     const connection = mysql.createConnection(config);
 
     let sql = `
-      SELECT * FROM StudyGroups 
-      WHERE createdBy = ?
+      SELECT sg.*,
+             (SELECT COUNT(*) FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId) AS joinedMembers
+      FROM StudyGroups sg
+      WHERE sg.createdBy = ?
     `;
 
     if (filter === "upcoming") {
-        sql += " AND date >= CURDATE()";
+        sql += " AND sg.date >= CURDATE()";
     } else if (filter === "past") {
-        sql += " AND date < CURDATE()";
+        sql += " AND sg.date < CURDATE()";
     }
 
-    sql += " ORDER BY date ASC";
+    sql += " ORDER BY sg.date ASC";
 
     connection.query(sql, [username], (err, results) => {
         if (err) {

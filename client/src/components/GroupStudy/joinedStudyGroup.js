@@ -7,6 +7,7 @@ import {
   CardContent,
   Button,
   TextField,
+  Modal,
 } from '@mui/material';
 import {styled} from '@mui/material/styles';
 import {useSelector} from 'react-redux';
@@ -50,6 +51,10 @@ const JoinedStudyGroup = () => {
   const [upcomingGroups, setUpcomingGroups] = useState([]);
   const [pastGroups, setPastGroups] = useState([]);
   const [filter, setFilter] = useState('');
+  const [ratingModal, setRatingModal] = useState({open: false, group: null});
+  const [rating, setRating] = useState('');
+  const [feedback, setFeedback] = useState('');
+
   const userData = useSelector(state => state.user.userData);
   const username = userData?.username || 'Anonymous';
   const navigate = useNavigate();
@@ -77,7 +82,7 @@ const JoinedStudyGroup = () => {
         body: JSON.stringify({groupId, username}),
       });
       if (!res.ok) throw new Error('Failed to leave group');
-      fetchJoinedGroups(); // Refresh after leaving
+      fetchJoinedGroups();
     } catch (err) {
       console.error('Leave Error:', err);
       alert('Failed to leave the study group');
@@ -91,18 +96,32 @@ const JoinedStudyGroup = () => {
         )
       : groups;
 
+  const handleOpenRating = group => {
+    setRating('');
+    setFeedback('');
+    setRatingModal({open: true, group});
+  };
+
+  const handleCloseRating = () => {
+    setRatingModal({open: false, group: null});
+  };
+
+  const handleSubmitRating = () => {
+    console.log('Rating submitted:', rating, feedback);
+    handleCloseRating();
+  };
+
   return (
     <Box textAlign="center" mt={5}>
       <Typography variant="h4" color="primary" gutterBottom>
         My Joined Study Groups
       </Typography>
 
-      {/* Navigation Buttons */}
+      {/* Navigation */}
       <Grid container spacing={3} paddingX={2} mb={2}>
         <Grid item xs={12} md={4}>
           <NavigationButton
             variant="contained"
-            color="primary"
             fullWidth
             onClick={() => navigate('/group-study')}
           >
@@ -131,7 +150,7 @@ const JoinedStudyGroup = () => {
         </Grid>
       </Grid>
 
-      {/* Filter Bar */}
+      {/* Filter */}
       <TextField
         label="Filter by Subject"
         variant="outlined"
@@ -141,7 +160,7 @@ const JoinedStudyGroup = () => {
         margin="normal"
       />
 
-      {/* Upcoming Section */}
+      {/* Upcoming */}
       <Typography variant="h5" mt={4} mb={2} color="primary">
         Upcoming Study Groups
       </Typography>
@@ -169,17 +188,46 @@ const JoinedStudyGroup = () => {
                   </Typography>
                   <Typography>Created By: {group.createdBy}</Typography>
 
-                  {/* ✅ Only show Cancel if user did NOT create this group */}
-                  {group.createdBy !== username && (
-                    <StyledButton
-                      variant="contained"
-                      color="error"
-                      fullWidth
-                      onClick={() => handleCancel(group.groupId)}
-                    >
-                      Cancel
-                    </StyledButton>
-                  )}
+                  <Grid container spacing={1} mt={2}>
+                    {group.createdBy !== username ? (
+                      <>
+                        <Grid item xs={6}>
+                          <StyledButton
+                            variant="contained"
+                            color="primary"
+                            fullWidth
+                            onClick={() =>
+                              navigate(`/my-joined-groups/${group.groupId}`)
+                            }
+                          >
+                            More Details
+                          </StyledButton>
+                        </Grid>
+                        <Grid item xs={6}>
+                          <StyledButton
+                            variant="contained"
+                            color="error"
+                            fullWidth
+                            onClick={() => handleCancel(group.groupId)}
+                          >
+                            Cancel
+                          </StyledButton>
+                        </Grid>
+                      </>
+                    ) : (
+                      <Grid item xs={12} textAlign="center">
+                        <StyledButton
+                          variant="contained"
+                          color="primary"
+                          onClick={() =>
+                            navigate(`/my-joined-groups/${group.groupId}`)
+                          }
+                        >
+                          More Details
+                        </StyledButton>
+                      </Grid>
+                    )}
+                  </Grid>
                 </CardContent>
               </StyledCard>
             </Grid>
@@ -187,7 +235,7 @@ const JoinedStudyGroup = () => {
         )}
       </Grid>
 
-      {/* Past Section */}
+      {/* Past */}
       <Typography variant="h5" mt={6} mb={2} color="primary">
         Past Study Groups
       </Typography>
@@ -214,12 +262,68 @@ const JoinedStudyGroup = () => {
                     {formatTime(group.endTime)}
                   </Typography>
                   <Typography>Created By: {group.createdBy}</Typography>
+                  <StyledButton
+                    variant="contained"
+                    color="primary"
+                    fullWidth
+                    onClick={() => handleOpenRating(group)}
+                    sx={{mt: 2}}
+                  >
+                    Rate Session
+                  </StyledButton>
                 </CardContent>
               </StyledCard>
             </Grid>
           ))
         )}
       </Grid>
+
+      {/* Rating Modal */}
+      <Modal open={ratingModal.open} onClose={handleCloseRating}>
+        <Box
+          sx={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            bgcolor: 'white',
+            p: 4,
+            borderRadius: 2,
+            width: 400,
+            boxShadow: 24,
+          }}
+        >
+          <Typography variant="h6" mb={2}>
+            Rate the Session
+          </Typography>
+          <TextField
+            label="Rating (1-5)"
+            type="number"
+            value={rating}
+            onChange={e => setRating(e.target.value)}
+            fullWidth
+            inputProps={{min: 1, max: 5}}
+            margin="normal"
+          />
+          <TextField
+            label="Feedback"
+            multiline
+            rows={4}
+            value={feedback}
+            onChange={e => setFeedback(e.target.value)}
+            fullWidth
+            margin="normal"
+          />
+          <StyledButton
+            variant="contained"
+            color="primary"
+            fullWidth
+            onClick={handleSubmitRating}
+          >
+            Submit Rating
+          </StyledButton>
+        </Box>
+      </Modal>
     </Box>
   );
 };

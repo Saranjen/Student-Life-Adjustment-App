@@ -68,8 +68,12 @@ const CreatedStudyGroups = () => {
   const fetchCreatedGroups = async () => {
     try {
       const [upcomingRes, pastRes] = await Promise.all([
-        fetch(`/api/getUserCreatedGroups?username=${username}&filter=upcoming`),
-        fetch(`/api/getUserCreatedGroups?username=${username}&filter=past`),
+        fetch(
+          `/api/getUserCreatedGroupsWithMemberCounts?username=${username}&filter=upcoming`,
+        ),
+        fetch(
+          `/api/getUserCreatedGroupsWithMemberCounts?username=${username}&filter=past`,
+        ),
       ]);
 
       const upcomingData = await upcomingRes.json();
@@ -177,7 +181,9 @@ const CreatedStudyGroups = () => {
                   <Typography variant="subtitle1" color="textSecondary">
                     {group.subject}
                   </Typography>
-                  <Typography>Members: {group.members}</Typography>
+                  <Typography>
+                    Members: {group.joinedMembers} / {group.members}
+                  </Typography>
                   <Typography>Type: {group.type}</Typography>
                   <Typography>
                     Room: {group.buildingCode} {group.roomNumber}
@@ -227,7 +233,9 @@ const CreatedStudyGroups = () => {
                   <Typography variant="subtitle1" color="textSecondary">
                     {group.subject}
                   </Typography>
-                  <Typography>Members: {group.members}</Typography>
+                  <Typography>
+                    Members: {group.joinedMembers} / {group.members}
+                  </Typography>
                   <Typography>Type: {group.type}</Typography>
                   <Typography>
                     Room: {group.buildingCode} {group.roomNumber}
@@ -340,7 +348,7 @@ const CreatedStudyGroups = () => {
                       alert('Failed to delete study group');
                     }
                   }}
-                  style={{backgroundColor: 'red'}}
+                  style={{backgroundColor: 'red', color: 'white'}}
                   fullWidth
                 >
                   Delete Group
