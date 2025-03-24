@@ -4,6 +4,7 @@ import { auth, db, signOut } from "../Firebase/firebase";
 import { doc, getDoc, deleteDoc } from "firebase/firestore";
 import { onAuthStateChanged, deleteUser } from "firebase/auth";
 import { Container, Typography, Box, CircularProgress, Paper, Button } from "@mui/material";
+import ProfileDetails from "./profileDetails";
 
 const Profile = () => {
   const navigate = useNavigate(); 
@@ -90,21 +91,12 @@ const Profile = () => {
 
   return (
     <Container>
-      
-      <Paper elevation={3} sx={{ padding: 3, marginTop: 5 }}>
-        <Typography variant="h4">Profile</Typography>
-        <Box mt={2} mb={3}>
-          <Typography variant="h6">Name: {userData?.firstName || "N/A"}</Typography>
-          <Typography variant="h6">Username: {userData?.username || "N/A"}</Typography>
-          <Typography variant="h6">Email: {user.email}</Typography>
-        </Box>
-        <Button variant="contained" color="primary" onClick={handleLogout}>
-          Log Out
-        </Button>
-        <Button variant="contained" color="primary" onClick={handleDeleteAccount}>
-          Delete Account
-        </Button>
-      </Paper>
+      <ProfileDetails
+        userData={userData}
+        userEmail={user.email}
+        handleLogout={handleLogout}
+        handleDeleteAccount={handleDeleteAccount}
+      />       
     </Container>
   );
 };
