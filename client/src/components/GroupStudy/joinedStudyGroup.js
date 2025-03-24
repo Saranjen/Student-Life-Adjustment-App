@@ -61,10 +61,16 @@ const JoinedStudyGroup = () => {
 
   const fetchJoinedGroups = async () => {
     try {
-      const res = await fetch(`/api/getJoinedStudyGroups?username=${username}`);
-      const data = await res.json();
-      setUpcomingGroups(data.upcoming);
-      setPastGroups(data.past);
+      const [upcomingRes, pastRes] = await Promise.all([
+        fetch(`/api/getJoinedStudyGroups?username=${username}&filter=upcoming`),
+        fetch(`/api/getJoinedStudyGroups?username=${username}&filter=past`),
+      ]);
+
+      const upcomingData = await upcomingRes.json();
+      const pastData = await pastRes.json();
+
+      setUpcomingGroups(upcomingData);
+      setPastGroups(pastData);
     } catch (err) {
       console.error('Failed to fetch joined groups:', err);
     }

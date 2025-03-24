@@ -24,8 +24,6 @@ const ForgotPassWordModal = ({ open, onClose }) => {
             setIsError(true);
             setMessage("error: " + error.message);
         }
-
-        
     };
 
     const handleClose = () => {
