@@ -7,6 +7,10 @@ import {
   CardContent,
   CardActions,
   Button,
+  MenuItem,
+  Select,
+  InputLabel,
+  FormControl,
 } from '@mui/material';
 import {styled} from '@mui/material/styles';
 import CreateStudyGroupForm from './CreateStudyGroupForm';
@@ -58,6 +62,8 @@ const GroupStudy = () => {
   const navigate = useNavigate();
   const userData = useSelector(state => state.user.userData);
   const username = userData?.username || 'Anonymous';
+  const [typeFilter, setTypeFilter] = useState('');
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
 
   const fetchGroups = async () => {
     try {
@@ -106,25 +112,65 @@ const GroupStudy = () => {
     }
   };
 
-  const filteredGroups = filter
-    ? studyGroups.filter(group =>
-        group.subject.toLowerCase().includes(filter.toLowerCase()),
-      )
-    : studyGroups;
+  const filteredGroups = studyGroups.filter(group => {
+    const searchTerm = filter.toLowerCase();
+
+    const matchesText =
+      group.subject.toLowerCase().startsWith(searchTerm) ||
+      group.buildingCode.toLowerCase().startsWith(searchTerm) ||
+      group.title.toLowerCase().startsWith(searchTerm);
+
+    const matchesType = typeFilter ? group.type === typeFilter : true;
+
+    const hasSpots = group.joinedMembers < group.members;
+
+    return matchesText && matchesType && (onlyAvailable ? hasSpots : true);
+  });
 
   return (
     <div>
       <Typography variant="h4" align="center" color="primary" gutterBottom>
         Create or Join a Study Session
       </Typography>
-      <TextField
-        label="Filter by Subject"
-        variant="outlined"
-        value={filter}
-        onChange={e => setFilter(e.target.value)}
-        fullWidth
-        margin="normal"
-      />
+      <Grid container spacing={2} paddingX={2} marginBottom={2}>
+        <Grid item xs={12} md={8}>
+          <TextField
+            label="Filter by Subject, Building, or Title"
+            variant="outlined"
+            value={filter}
+            onChange={e => setFilter(e.target.value)}
+            fullWidth
+          />
+        </Grid>
+
+        <Grid item xs={6} md={2}>
+          <FormControl fullWidth>
+            <InputLabel>Group Type</InputLabel>
+            <Select
+              value={typeFilter}
+              label="Group Type"
+              onChange={e => setTypeFilter(e.target.value)}
+            >
+              <MenuItem value="">All</MenuItem>
+              <MenuItem value="Discussion-Based">Discussion-based</MenuItem>
+              <MenuItem value="Quiet">Quiet</MenuItem>
+            </Select>
+          </FormControl>
+        </Grid>
+
+        <Grid item xs={6} md={2}>
+          <Button
+            variant={onlyAvailable ? 'contained' : 'outlined'}
+            color="secondary"
+            onClick={() => setOnlyAvailable(prev => !prev)}
+            fullWidth
+            sx={{height: '100%'}}
+          >
+            {onlyAvailable ? 'Show All Groups' : 'Show Only Available'}
+          </Button>
+        </Grid>
+      </Grid>
+
       <Grid container spacing={3} paddingX={2}>
         <Grid item xs={12} md={4}>
           <StyledButton
