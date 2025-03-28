@@ -12,6 +12,7 @@ import {
 import {styled} from '@mui/material/styles';
 import {useSelector} from 'react-redux';
 import {useNavigate} from 'react-router-dom';
+import StudyGroupFilter from './StudyGroupFilter';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -51,6 +52,9 @@ const JoinedStudyGroup = () => {
   const [upcomingGroups, setUpcomingGroups] = useState([]);
   const [pastGroups, setPastGroups] = useState([]);
   const [filter, setFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(null);
   const [ratingModal, setRatingModal] = useState({open: false, group: null});
   const [rating, setRating] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -96,11 +100,26 @@ const JoinedStudyGroup = () => {
   };
 
   const filterGroups = groups =>
-    filter
-      ? groups.filter(group =>
-          group.subject.toLowerCase().includes(filter.toLowerCase()),
-        )
-      : groups;
+    groups.filter(group => {
+      const searchTerm = filter.toLowerCase();
+      const matchesText =
+        group.subject.toLowerCase().startsWith(searchTerm) ||
+        group.buildingCode.toLowerCase().startsWith(searchTerm) ||
+        group.title.toLowerCase().startsWith(searchTerm);
+
+      const matchesType = typeFilter ? group.type === typeFilter : true;
+      const hasSpots = group.joinedMembers < group.members;
+      const matchesDate = selectedDate
+        ? new Date(group.date).toDateString() === selectedDate.toDateString()
+        : true;
+
+      return (
+        matchesText &&
+        matchesType &&
+        (onlyAvailable ? hasSpots : true) &&
+        matchesDate
+      );
+    });
 
   const handleOpenRating = group => {
     setRating('');
@@ -118,12 +137,11 @@ const JoinedStudyGroup = () => {
   };
 
   return (
-    <Box textAlign="center" mt={5}>
+    <Box textAlign="center" mt={0}>
       <Typography variant="h4" color="primary" gutterBottom>
         My Joined Study Groups
       </Typography>
 
-      {/* Navigation */}
       <Grid container spacing={3} paddingX={2} mb={2}>
         <Grid item xs={12} md={4}>
           <NavigationButton
@@ -156,14 +174,15 @@ const JoinedStudyGroup = () => {
         </Grid>
       </Grid>
 
-      {/* Filter */}
-      <TextField
-        label="Filter by Subject"
-        variant="outlined"
-        value={filter}
-        onChange={e => setFilter(e.target.value)}
-        fullWidth
-        margin="normal"
+      <StudyGroupFilter
+        filter={filter}
+        setFilter={setFilter}
+        typeFilter={typeFilter}
+        setTypeFilter={setTypeFilter}
+        onlyAvailable={onlyAvailable}
+        setOnlyAvailable={setOnlyAvailable}
+        selectedDate={selectedDate}
+        setSelectedDate={setSelectedDate}
       />
 
       {/* Upcoming */}
