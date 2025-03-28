@@ -1,7 +1,16 @@
 import React, {useEffect, useState} from 'react';
 import {useParams, useNavigate} from 'react-router-dom';
-import {Box, Typography, Card, CardContent, Grid, Button} from '@mui/material';
+import {
+  Box,
+  Typography,
+  Card,
+  CardContent,
+  Grid,
+  Button,
+  TextField,
+} from '@mui/material';
 import {styled} from '@mui/material/styles';
+import {useSelector} from 'react-redux';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -34,21 +43,70 @@ const StudyGroupDetails = () => {
   const navigate = useNavigate();
   const [group, setGroup] = useState(null);
   const [members, setMembers] = useState([]);
+  const [poll, setPoll] = useState(null);
+  const [question, setQuestion] = useState('');
+  const [options, setOptions] = useState(['', '']);
+  const [hasVoted, setHasVoted] = useState(false);
+  const userData = useSelector(state => state.user.userData);
+  const username = userData?.username;
+  const isCreator = username && group?.createdBy === username;
+
+  const fetchDetails = async () => {
+    try {
+      const res = await fetch(
+        `/api/getStudyGroupDetails?groupId=${groupId}&username=${username}`,
+      );
+      const data = await res.json();
+      setGroup(data.group);
+      setMembers(data.members);
+      if (data.poll) {
+        setPoll(data.poll);
+      }
+      setHasVoted(data.hasVoted);
+    } catch (err) {
+      console.error('Failed to fetch group details:', err);
+    }
+  };
 
   useEffect(() => {
-    const fetchDetails = async () => {
-      try {
-        const res = await fetch(`/api/getStudyGroupDetails?groupId=${groupId}`);
-        const data = await res.json();
-        setGroup(data.group);
-        setMembers(data.members);
-      } catch (err) {
-        console.error('Failed to fetch group details:', err);
-      }
-    };
+    if (username) fetchDetails();
+  }, [groupId, username]);
 
-    fetchDetails();
-  }, [groupId]);
+  const handleCreatePoll = async () => {
+    try {
+      const res = await fetch('/api/createPoll', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({groupId, question, options, createdBy: username}),
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchDetails();
+        setQuestion('');
+        setOptions(['', '']);
+      }
+    } catch (err) {
+      console.error('Poll creation failed:', err);
+    }
+  };
+
+  const handleVote = async optionId => {
+    try {
+      const res = await fetch('/api/vote', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({optionId, username}),
+      });
+      if (res.ok) {
+        fetchDetails();
+      } else {
+        const err = await res.json();
+        alert(err.error);
+      }
+    } catch (err) {
+      console.error('Voting failed:', err);
+    }
+  };
 
   if (!group) return <Typography>Loading...</Typography>;
 
@@ -105,6 +163,113 @@ const StudyGroupDetails = () => {
           </Grid>
         ))}
       </Grid>
+
+      {poll ? (
+        <Box mt={5}>
+          <Typography variant="h5" mb={2}>
+            Poll: {poll.question}
+          </Typography>
+          <Box display="flex" flexDirection="column" gap={2}>
+            {poll.options.map((opt, idx) => {
+              const totalVotes = poll.options.reduce(
+                (sum, o) => sum + o.votes,
+                0,
+              );
+              const percentage =
+                totalVotes > 0 ? Math.round((opt.votes / totalVotes) * 100) : 0;
+
+              return (
+                <Card key={opt.optionId}>
+                  <CardContent>
+                    <Box
+                      display="flex"
+                      justifyContent="space-between"
+                      alignItems="center"
+                    >
+                      <Typography variant="subtitle1">{opt.text}</Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {opt.votes} vote{opt.votes !== 1 ? 's' : ''} (
+                        {percentage}%)
+                      </Typography>
+                    </Box>
+
+                    {/* Vote Bar */}
+                    <Box
+                      mt={1}
+                      height={10}
+                      bgcolor="#e0e0e0"
+                      borderRadius={5}
+                      overflow="hidden"
+                    >
+                      <Box
+                        width={`${percentage}%`}
+                        height="100%"
+                        bgcolor="#1976d2"
+                      />
+                    </Box>
+
+                    {/* Action */}
+                    {!hasVoted ? (
+                      <Button
+                        variant="contained"
+                        onClick={() => handleVote(opt.optionId)}
+                        fullWidth
+                        sx={{mt: 1}}
+                      >
+                        Vote
+                      </Button>
+                    ) : opt.votedByUser ? (
+                      <Typography
+                        variant="body2"
+                        sx={{mt: 1, color: 'green', fontWeight: 'bold'}}
+                      >
+                        ✅ You voted for this
+                      </Typography>
+                    ) : null}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </Box>
+        </Box>
+      ) : (
+        isCreator && (
+          <Box mt={5}>
+            <Typography variant="h5" mb={2}>
+              Create a Poll
+            </Typography>
+            <TextField
+              label="Poll Question"
+              value={question}
+              onChange={e => setQuestion(e.target.value)}
+              fullWidth
+              margin="normal"
+            />
+            {options.map((opt, idx) => (
+              <TextField
+                key={idx}
+                label={`Option ${idx + 1}`}
+                value={opt}
+                onChange={e => {
+                  const updated = [...options];
+                  updated[idx] = e.target.value;
+                  setOptions(updated);
+                }}
+                fullWidth
+                margin="normal"
+              />
+            ))}
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={handleCreatePoll}
+              disabled={!question || options.some(opt => opt.trim() === '')}
+            >
+              Create Poll
+            </Button>
+          </Box>
+        )
+      )}
     </Box>
   );
 };
