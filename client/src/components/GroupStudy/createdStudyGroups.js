@@ -13,6 +13,7 @@ import {
 import {styled} from '@mui/material/styles';
 import {useSelector} from 'react-redux';
 import {useNavigate} from 'react-router-dom';
+import StudyGroupFilter from './StudyGroupFilter';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -61,6 +62,10 @@ const CreatedStudyGroups = () => {
   const [upcomingGroups, setUpcomingGroups] = useState([]);
   const [pastGroups, setPastGroups] = useState([]);
   const [filter, setFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(null);
+
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState(null);
   const navigate = useNavigate();
@@ -112,11 +117,27 @@ const CreatedStudyGroups = () => {
     }
   };
 
-  const filteredUpcomingGroups = filter
-    ? upcomingGroups.filter(group =>
-        group.subject.toLowerCase().includes(filter.toLowerCase()),
-      )
-    : upcomingGroups;
+  const applyFilters = groups => {
+    return groups.filter(group => {
+      const matchesText =
+        group.subject.toLowerCase().startsWith(filter.toLowerCase()) ||
+        group.buildingCode.toLowerCase().startsWith(filter.toLowerCase()) ||
+        group.title.toLowerCase().startsWith(filter.toLowerCase());
+
+      const matchesType = typeFilter ? group.type === typeFilter : true;
+      const hasSpots = group.joinedMembers < group.members;
+      const matchesDate = selectedDate
+        ? new Date(group.date).toDateString() === selectedDate.toDateString()
+        : true;
+
+      return (
+        matchesText &&
+        matchesType &&
+        (onlyAvailable ? hasSpots : true) &&
+        matchesDate
+      );
+    });
+  };
 
   return (
     <div>
@@ -154,13 +175,15 @@ const CreatedStudyGroups = () => {
       </Grid>
 
       {/* Filter */}
-      <TextField
-        label="Filter by Subject"
-        variant="outlined"
-        value={filter}
-        onChange={e => setFilter(e.target.value)}
-        fullWidth
-        margin="normal"
+      <StudyGroupFilter
+        filter={filter}
+        setFilter={setFilter}
+        typeFilter={typeFilter}
+        setTypeFilter={setTypeFilter}
+        onlyAvailable={onlyAvailable}
+        setOnlyAvailable={setOnlyAvailable}
+        selectedDate={selectedDate}
+        setSelectedDate={setSelectedDate}
       />
 
       {/* Upcoming Created Groups */}
@@ -168,12 +191,12 @@ const CreatedStudyGroups = () => {
         Upcoming Study Groups
       </Typography>
       <Grid container spacing={3} paddingX={2}>
-        {filteredUpcomingGroups.length === 0 ? (
+        {applyFilters(upcomingGroups).length === 0 ? (
           <Typography variant="h6" align="center" width="100%" mt={2}>
             No upcoming study groups.
           </Typography>
         ) : (
-          filteredUpcomingGroups.map(group => (
+          applyFilters(upcomingGroups).map(group => (
             <Grid item xs={12} sm={6} md={4} key={group.groupId}>
               <StyledCard>
                 <CardContent>
@@ -220,12 +243,12 @@ const CreatedStudyGroups = () => {
         Past Study Groups
       </Typography>
       <Grid container spacing={3} paddingX={2}>
-        {pastGroups.length === 0 ? (
+        {applyFilters(pastGroups).length === 0 ? (
           <Typography variant="h6" align="center" width="100%" mt={2}>
             No past study groups.
           </Typography>
         ) : (
-          pastGroups.map(group => (
+          applyFilters(pastGroups).map(group => (
             <Grid item xs={12} sm={6} md={4} key={group.groupId}>
               <StyledCard>
                 <CardContent>
