@@ -540,6 +540,59 @@ app.post("/api/leaveStudyGroup", (req, res) => {
     });
 });
 
+app.get("/api/getStudyGroupDetails", (req, res) => {
+    const { groupId } = req.query;
+
+    if (!groupId) {
+        return res.status(400).json({ error: "Missing groupId" });
+    }
+
+    const connection = mysql.createConnection(config);
+
+    const groupQuery = `
+      SELECT * FROM StudyGroups WHERE groupId = ?
+    `;
+
+    connection.query(groupQuery, [groupId], (groupErr, groupResults) => {
+        if (groupErr) {
+            console.error("Error fetching study group:", groupErr.message);
+            connection.end();
+            return res.status(500).json({ error: groupErr.message });
+        }
+
+        if (groupResults.length === 0) {
+            connection.end();
+            return res.status(404).json({ error: "Study group not found" });
+        }
+
+        const membersQuery = `
+        SELECT 
+          u.userId, u.Name, u.UserName, u.Email, m.joinedAt
+        FROM 
+          StudyGroupMembers m
+        JOIN 
+          Users u ON m.username = u.UserName
+        WHERE 
+          m.groupId = ?
+      `;
+
+        connection.query(membersQuery, [groupId], (memberErr, memberResults) => {
+            if (memberErr) {
+                console.error("Error fetching group members:", memberErr.message);
+                connection.end();
+                return res.status(500).json({ error: memberErr.message });
+            }
+
+            res.status(200).json({
+                group: groupResults[0],
+                members: memberResults,
+            });
+
+            connection.end();
+        });
+    });
+});
+
 app.listen(port, () => console.log(`Listening on port ${port}`));
 
 app.get("/api/getFloorPlan/:building/:floor", (req, res) => {

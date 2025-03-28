@@ -16,6 +16,7 @@ import Profile from '../Profile/profile';
 import ContactUs from '../ContactUs';
 import JoinedStudyGroup from '../GroupStudy/joinedStudyGroup';
 import CreatedStudyGroups from '../GroupStudy/createdStudyGroups';
+import StudyGroupDetails from '../GroupStudy/StudyGroupDetails';
 
 function App() {
   const [isSidebarHidden, setIsSidebarHidden] = useState(false); // State to toggle sidebar visibility
@@ -133,6 +134,10 @@ function App() {
               <Route
                 path="/my-created-groups"
                 element={<CreatedStudyGroups />}
+              />
+              <Route
+                path="/my-joined-groups/:groupId"
+                element={<StudyGroupDetails />}
               />
             </Routes>
           </Grid>
