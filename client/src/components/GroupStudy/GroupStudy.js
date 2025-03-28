@@ -16,6 +16,10 @@ import {styled} from '@mui/material/styles';
 import CreateStudyGroupForm from './CreateStudyGroupForm';
 import {useNavigate} from 'react-router-dom';
 import {useSelector} from 'react-redux';
+import {DatePicker} from '@mui/x-date-pickers/DatePicker';
+import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
+import {AdapterDateFns} from '@mui/x-date-pickers/AdapterDateFns';
+import StudyGroupFilter from './StudyGroupFilter';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -64,6 +68,7 @@ const GroupStudy = () => {
   const username = userData?.username || 'Anonymous';
   const [typeFilter, setTypeFilter] = useState('');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(null);
 
   const fetchGroups = async () => {
     try {
@@ -71,7 +76,6 @@ const GroupStudy = () => {
         `/api/getStudyGroupsWithMemberCounts?username=${username}`,
       );
       const data = await response.json();
-      console.log(data); // Check if alreadyJoined is coming properly
       setStudyGroups(data);
     } catch (err) {
       console.error('Failed to fetch study groups:', err);
@@ -91,7 +95,6 @@ const GroupStudy = () => {
       });
       if (!res.ok) throw new Error('Failed to join the group');
 
-      // Optimistically update state (optional)
       setStudyGroups(prevGroups =>
         prevGroups.map(group =>
           group.groupId === groupId
@@ -103,9 +106,6 @@ const GroupStudy = () => {
             : group,
         ),
       );
-
-      // Optionally still fetch for safety
-      // fetchGroups();
     } catch (err) {
       console.error('Join Error:', err);
       alert('Failed to join the study group');
@@ -124,7 +124,16 @@ const GroupStudy = () => {
 
     const hasSpots = group.joinedMembers < group.members;
 
-    return matchesText && matchesType && (onlyAvailable ? hasSpots : true);
+    const matchesDate = selectedDate
+      ? new Date(group.date).toDateString() === selectedDate.toDateString()
+      : true;
+
+    return (
+      matchesText &&
+      matchesType &&
+      (onlyAvailable ? hasSpots : true) &&
+      matchesDate
+    );
   });
 
   return (
@@ -132,46 +141,8 @@ const GroupStudy = () => {
       <Typography variant="h4" align="center" color="primary" gutterBottom>
         Create or Join a Study Session
       </Typography>
-      <Grid container spacing={2} paddingX={2} marginBottom={2}>
-        <Grid item xs={12} md={8}>
-          <TextField
-            label="Filter by Subject, Building, or Title"
-            variant="outlined"
-            value={filter}
-            onChange={e => setFilter(e.target.value)}
-            fullWidth
-          />
-        </Grid>
 
-        <Grid item xs={6} md={2}>
-          <FormControl fullWidth>
-            <InputLabel>Group Type</InputLabel>
-            <Select
-              value={typeFilter}
-              label="Group Type"
-              onChange={e => setTypeFilter(e.target.value)}
-            >
-              <MenuItem value="">All</MenuItem>
-              <MenuItem value="Discussion-Based">Discussion-based</MenuItem>
-              <MenuItem value="Quiet">Quiet</MenuItem>
-            </Select>
-          </FormControl>
-        </Grid>
-
-        <Grid item xs={6} md={2}>
-          <Button
-            variant={onlyAvailable ? 'contained' : 'outlined'}
-            color="secondary"
-            onClick={() => setOnlyAvailable(prev => !prev)}
-            fullWidth
-            sx={{height: '100%'}}
-          >
-            {onlyAvailable ? 'Show All Groups' : 'Show Only Available'}
-          </Button>
-        </Grid>
-      </Grid>
-
-      <Grid container spacing={3} paddingX={2}>
+      <Grid container spacing={3} paddingX={2} mb={2}>
         <Grid item xs={12} md={4}>
           <StyledButton
             variant="contained"
@@ -202,7 +173,20 @@ const GroupStudy = () => {
             My Created Study Groups
           </StyledButton>
         </Grid>
+      </Grid>
 
+      <StudyGroupFilter
+        filter={filter}
+        setFilter={setFilter}
+        typeFilter={typeFilter}
+        setTypeFilter={setTypeFilter}
+        onlyAvailable={onlyAvailable}
+        setOnlyAvailable={setOnlyAvailable}
+        selectedDate={selectedDate}
+        setSelectedDate={setSelectedDate}
+      />
+
+      <Grid container spacing={3} paddingX={2}>
         {filteredGroups.map(group => {
           const isCreator = group.createdBy === username;
           const isFull = group.joinedMembers >= group.members;
