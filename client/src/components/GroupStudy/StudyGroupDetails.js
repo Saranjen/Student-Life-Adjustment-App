@@ -8,9 +8,11 @@ import {
   Grid,
   Button,
   TextField,
+  IconButton,
 } from '@mui/material';
 import {styled} from '@mui/material/styles';
 import {useSelector} from 'react-redux';
+import {Add, Delete} from '@mui/icons-material';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -59,9 +61,7 @@ const StudyGroupDetails = () => {
       const data = await res.json();
       setGroup(data.group);
       setMembers(data.members);
-      if (data.poll) {
-        setPoll(data.poll);
-      }
+      if (data.poll) setPoll(data.poll);
       setHasVoted(data.hasVoted);
     } catch (err) {
       console.error('Failed to fetch group details:', err);
@@ -170,7 +170,7 @@ const StudyGroupDetails = () => {
             Poll: {poll.question}
           </Typography>
           <Box display="flex" flexDirection="column" gap={2}>
-            {poll.options.map((opt, idx) => {
+            {poll.options.map(opt => {
               const totalVotes = poll.options.reduce(
                 (sum, o) => sum + o.votes,
                 0,
@@ -193,7 +193,6 @@ const StudyGroupDetails = () => {
                       </Typography>
                     </Box>
 
-                    {/* Vote Bar */}
                     <Box
                       mt={1}
                       height={10}
@@ -208,13 +207,12 @@ const StudyGroupDetails = () => {
                       />
                     </Box>
 
-                    {/* Action */}
                     {!hasVoted ? (
                       <Button
                         variant="contained"
+                        size="small"
                         onClick={() => handleVote(opt.optionId)}
-                        fullWidth
-                        sx={{mt: 1}}
+                        sx={{mt: 1, alignSelf: 'flex-start'}}
                       >
                         Vote
                       </Button>
@@ -246,27 +244,49 @@ const StudyGroupDetails = () => {
               margin="normal"
             />
             {options.map((opt, idx) => (
-              <TextField
-                key={idx}
-                label={`Option ${idx + 1}`}
-                value={opt}
-                onChange={e => {
-                  const updated = [...options];
-                  updated[idx] = e.target.value;
-                  setOptions(updated);
-                }}
-                fullWidth
-                margin="normal"
-              />
+              <Box key={idx} display="flex" alignItems="center" gap={2} mb={1}>
+                <TextField
+                  label={`Option ${idx + 1}`}
+                  value={opt}
+                  onChange={e => {
+                    const updated = [...options];
+                    updated[idx] = e.target.value;
+                    setOptions(updated);
+                  }}
+                  fullWidth
+                />
+                {options.length > 2 && (
+                  <IconButton
+                    onClick={() => {
+                      const updated = options.filter((_, i) => i !== idx);
+                      setOptions(updated);
+                    }}
+                    color="error"
+                  >
+                    <Delete />
+                  </IconButton>
+                )}
+              </Box>
             ))}
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={handleCreatePoll}
-              disabled={!question || options.some(opt => opt.trim() === '')}
-            >
-              Create Poll
-            </Button>
+
+            <Box display="flex" gap={2} mt={2}>
+              <Button
+                variant="outlined"
+                startIcon={<Add />}
+                onClick={() => setOptions([...options, ''])}
+                disabled={options.length >= 10}
+              >
+                Add Option
+              </Button>
+              <Button
+                variant="contained"
+                color="primary"
+                onClick={handleCreatePoll}
+                disabled={!question || options.some(opt => opt.trim() === '')}
+              >
+                Create Poll
+              </Button>
+            </Box>
           </Box>
         )
       )}
