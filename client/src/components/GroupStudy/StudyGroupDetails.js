@@ -58,6 +58,8 @@ const StudyGroupDetails = () => {
   const username = userData?.username;
   const isCreator = username && group?.createdBy === username;
 
+  const [previousPolls, setPreviousPolls] = useState([]);
+
   const fetchDetails = async () => {
     try {
       const res = await fetch(
@@ -66,8 +68,9 @@ const StudyGroupDetails = () => {
       const data = await res.json();
       setGroup(data.group);
       setMembers(data.members);
-      if (data.poll) setPoll(data.poll);
+      setPoll(data.poll);
       setHasVoted(data.hasVoted);
+      setPreviousPolls(data.previousPolls || []);
     } catch (err) {
       console.error('Failed to fetch group details:', err);
     }

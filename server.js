@@ -466,29 +466,88 @@ app.post("/api/updateStudyGroup", (req, res) => {
 
 app.delete("/api/deleteStudyGroup/:groupId", (req, res) => {
     const { groupId } = req.params;
-    let connection = mysql.createConnection(config);
+    const connection = mysql.createConnection(config);
 
-    // Delete from StudyGroupMembers first due to FK constraint
-    const deleteMembersSQL = "DELETE FROM StudyGroupMembers WHERE groupId = ?";
-    connection.query(deleteMembersSQL, [groupId], (err, memberResult) => {
+    connection.beginTransaction((err) => {
         if (err) {
-            console.error("Error deleting study group members:", err);
-            return res.status(500).json({ error: "Failed to delete study group members" });
+            console.error("Transaction start error:", err);
+            return res.status(500).json({ error: "Failed to start transaction" });
         }
 
-        // Then delete the Study Group
-        const deleteGroupSQL = "DELETE FROM StudyGroups WHERE groupId = ?";
-        connection.query(deleteGroupSQL, [groupId], (err, groupResult) => {
+        // Step 1: Delete poll votes
+        const deleteVotes = `
+        DELETE v FROM PollVotes v
+        JOIN Polls p ON v.pollId = p.pollId
+        WHERE p.groupId = ?
+      `;
+
+        connection.query(deleteVotes, [groupId], (err) => {
             if (err) {
-                console.error("Error deleting study group:", err);
-                return res.status(500).json({ error: "Failed to delete study group" });
+                return connection.rollback(() => {
+                    console.error("Failed to delete poll votes:", err);
+                    res.status(500).json({ error: "Failed to delete poll votes" });
+                });
             }
 
-            if (groupResult.affectedRows === 0) {
-                return res.status(404).json({ error: "Study group not found" });
-            }
+            // Step 2: Delete poll options
+            const deleteOptions = `
+          DELETE o FROM PollOptions o
+          JOIN Polls p ON o.pollId = p.pollId
+          WHERE p.groupId = ?
+        `;
 
-            res.status(200).json({ message: "Study group deleted successfully" });
+            connection.query(deleteOptions, [groupId], (err) => {
+                if (err) {
+                    return connection.rollback(() => {
+                        console.error("Failed to delete poll options:", err);
+                        res.status(500).json({ error: "Failed to delete poll options" });
+                    });
+                }
+
+                // Step 3: Delete polls
+                const deletePolls = `DELETE FROM Polls WHERE groupId = ?`;
+                connection.query(deletePolls, [groupId], (err) => {
+                    if (err) {
+                        return connection.rollback(() => {
+                            console.error("Failed to delete polls:", err);
+                            res.status(500).json({ error: "Failed to delete polls" });
+                        });
+                    }
+
+                    // Step 4: Delete group members
+                    const deleteMembers = `DELETE FROM StudyGroupMembers WHERE groupId = ?`;
+                    connection.query(deleteMembers, [groupId], (err) => {
+                        if (err) {
+                            return connection.rollback(() => {
+                                console.error("Failed to delete group members:", err);
+                                res.status(500).json({ error: "Failed to delete group members" });
+                            });
+                        }
+
+                        // Step 5: Delete the study group
+                        const deleteGroup = `DELETE FROM StudyGroups WHERE groupId = ?`;
+                        connection.query(deleteGroup, [groupId], (err, result) => {
+                            if (err) {
+                                return connection.rollback(() => {
+                                    console.error("Failed to delete group:", err);
+                                    res.status(500).json({ error: "Failed to delete study group" });
+                                });
+                            }
+
+                            connection.commit((err) => {
+                                if (err) {
+                                    return connection.rollback(() => {
+                                        console.error("Commit failed:", err);
+                                        res.status(500).json({ error: "Transaction commit failed" });
+                                    });
+                                }
+
+                                res.status(200).json({ message: "Study group and related data deleted successfully" });
+                            });
+                        });
+                    });
+                });
+            });
         });
     });
 });
