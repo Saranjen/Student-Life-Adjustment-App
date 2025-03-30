@@ -79,13 +79,14 @@ const StudyGroupDetails = () => {
 
   const handleCreatePoll = async () => {
     try {
+      const validOptions = options.filter(o => o.text.trim() !== '');
       const res = await fetch('/api/createPoll', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           groupId,
           question,
-          options: options.map(o => o.text),
+          options: validOptions.map(o => o.text),
           createdBy: username,
         }),
       });
@@ -141,13 +142,14 @@ const StudyGroupDetails = () => {
 
   const handleEditPoll = async () => {
     try {
+      const validOptions = options.filter(o => o.text.trim() !== '');
       const res = await fetch('/api/updatePoll', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           pollId: poll.pollId,
           question,
-          options, // includes both existing and new
+          options: validOptions,
         }),
       });
       const data = await res.json();
@@ -159,6 +161,8 @@ const StudyGroupDetails = () => {
       console.error('Failed to edit poll:', err);
     }
   };
+
+  const validOptionCount = options.filter(opt => opt.text.trim() !== '').length;
 
   if (!group) return <Typography>Loading...</Typography>;
 
@@ -359,9 +363,7 @@ const StudyGroupDetails = () => {
                 variant="contained"
                 color="primary"
                 onClick={handleCreatePoll}
-                disabled={
-                  !question || options.some(opt => opt.text.trim() === '')
-                }
+                disabled={!question || validOptionCount < 2}
               >
                 Create Poll
               </Button>
@@ -370,7 +372,6 @@ const StudyGroupDetails = () => {
         )
       )}
 
-      {/* Edit Poll Dialog */}
       <Dialog
         open={editDialogOpen}
         onClose={() => setEditDialogOpen(false)}
@@ -425,7 +426,7 @@ const StudyGroupDetails = () => {
           <Button
             onClick={handleEditPoll}
             variant="contained"
-            disabled={!question || options.some(opt => opt.text.trim() === '')}
+            disabled={!question || validOptionCount < 2}
           >
             Save Changes
           </Button>
