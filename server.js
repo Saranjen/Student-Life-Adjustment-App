@@ -540,6 +540,253 @@ app.post("/api/leaveStudyGroup", (req, res) => {
     });
 });
 
+app.get("/api/getStudyGroupDetails", (req, res) => {
+    const { groupId, username } = req.query;
+
+    if (!groupId) {
+        return res.status(400).json({ error: "Missing groupId" });
+    }
+
+    const connection = mysql.createConnection(config);
+
+    const groupQuery = `SELECT * FROM StudyGroups WHERE groupId = ?`;
+
+    connection.query(groupQuery, [groupId], (groupErr, groupResults) => {
+        if (groupErr) {
+            console.error("Error fetching study group:", groupErr.message);
+            connection.end();
+            return res.status(500).json({ error: groupErr.message });
+        }
+
+        if (groupResults.length === 0) {
+            connection.end();
+            return res.status(404).json({ error: "Study group not found" });
+        }
+
+        const group = groupResults[0];
+
+        const membersQuery = `
+            SELECT u.userId, u.Name, u.UserName, u.Email, m.joinedAt
+            FROM StudyGroupMembers m
+            JOIN Users u ON m.username = u.UserName
+            WHERE m.groupId = ?
+        `;
+
+        connection.query(membersQuery, [groupId], (memberErr, memberResults) => {
+            if (memberErr) {
+                console.error("Error fetching group members:", memberErr.message);
+                connection.end();
+                return res.status(500).json({ error: memberErr.message });
+            }
+
+            const pollQuery = `
+                SELECT p.pollId, p.question, p.status, o.optionId, o.optionText, o.votes
+                FROM Polls p
+                LEFT JOIN PollOptions o ON p.pollId = o.pollId
+                WHERE p.groupId = ?
+            `;
+
+            connection.query(pollQuery, [groupId], (pollErr, pollResults) => {
+                if (pollErr) {
+                    console.error("Error fetching poll:", pollErr.message);
+                    connection.end();
+                    return res.status(500).json({ error: pollErr.message });
+                }
+
+                let poll = null;
+                let pollId = null;
+
+                if (pollResults.length > 0) {
+                    pollId = pollResults[0].pollId;
+                    poll = {
+                        pollId,
+                        question: pollResults[0].question,
+                        status: pollResults[0].status,
+                        options: pollResults.map((r) => ({
+                            optionId: r.optionId,
+                            text: r.optionText,
+                            votes: r.votes,
+                        })),
+                    };
+                }
+
+                if (!poll || !username) {
+                    connection.end();
+                    return res.status(200).json({
+                        group,
+                        members: memberResults,
+                        poll,
+                        hasVoted: false,
+                    });
+                }
+
+                const voteCheck = `SELECT * FROM PollVotes WHERE pollId = ? AND username = ?`;
+                connection.query(voteCheck, [pollId, username], (voteErr, voteResults) => {
+                    connection.end();
+
+                    if (voteErr) {
+                        console.error("Error checking vote:", voteErr.message);
+                        return res.status(500).json({ error: voteErr.message });
+                    }
+
+                    const votedOptionId = voteResults[0]?.optionId;
+
+                    const enhancedPoll = {
+                        ...poll,
+                        options: poll.options.map((option) => ({
+                            ...option,
+                            votedByUser: option.optionId === votedOptionId,
+                        })),
+                    };
+
+                    res.status(200).json({
+                        group,
+                        members: memberResults,
+                        poll: enhancedPoll,
+                        hasVoted: voteResults.length > 0,
+                    });
+                });
+            });
+        });
+    });
+});
+
+app.post("/api/createPoll", (req, res) => {
+    const connection = mysql.createConnection(config);
+    const { groupId, question, options, createdBy } = req.body;
+
+    const insertPoll = `INSERT INTO Polls (groupId, question, createdBy, createdAt) VALUES (?, ?, ?, NOW())`;
+
+    connection.query(insertPoll, [groupId, question, createdBy], (err, result) => {
+        if (err) {
+            console.error("Error creating poll:", err.message);
+            return res.status(500).json({ error: "Poll creation failed" });
+        }
+
+        const pollId = result.insertId;
+        const optionData = options.map((opt) => [pollId, opt, 0]);
+        const insertOptions = `INSERT INTO PollOptions (pollId, optionText, votes) VALUES ?`;
+
+        connection.query(insertOptions, [optionData], (optErr) => {
+            if (optErr) {
+                console.error("Error inserting options:", optErr.message);
+                return res.status(500).json({ error: "Poll options failed" });
+            }
+            res.json({ success: true, pollId });
+        });
+    });
+});
+
+app.post("/api/vote", (req, res) => {
+    const connection = mysql.createConnection(config);
+    const { optionId, username } = req.body;
+
+    if (!optionId || !username) {
+        return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    // Get pollId from the optionId
+    const pollIdQuery = `SELECT pollId FROM PollOptions WHERE optionId = ?`;
+    connection.query(pollIdQuery, [optionId], (pollIdErr, pollIdResults) => {
+        if (pollIdErr || pollIdResults.length === 0) {
+            console.error("Poll lookup failed:", pollIdErr);
+            return res.status(500).json({ error: "Poll lookup failed" });
+        }
+
+        const pollId = pollIdResults[0].pollId;
+
+        // Check if user has already voted for this poll
+        const checkVoteQuery = `SELECT * FROM PollVotes WHERE pollId = ? AND username = ?`;
+        connection.query(checkVoteQuery, [pollId, username], (checkErr, checkRes) => {
+            if (checkErr) return res.status(500).json({ error: "Vote check failed" });
+            if (checkRes.length > 0) return res.status(403).json({ error: "You have already voted." });
+
+            // Update vote count for the selected option
+            const updateVoteQuery = `UPDATE PollOptions SET votes = votes + 1 WHERE optionId = ?`;
+            connection.query(updateVoteQuery, [optionId], (updateErr) => {
+                if (updateErr) return res.status(500).json({ error: "Vote update failed" });
+
+                // Insert record of the vote
+                const insertVoteQuery = `INSERT INTO PollVotes (pollId, username, optionId, votedAt) VALUES (?, ?, ?, NOW())`;
+                connection.query(insertVoteQuery, [pollId, username, optionId], (insertErr) => {
+                    if (insertErr) return res.status(500).json({ error: "Failed to track vote" });
+                    res.json({ success: true });
+                });
+            });
+        });
+    });
+});
+
+app.post("/api/updatePoll", (req, res) => {
+    const connection = mysql.createConnection(config);
+    const { pollId, question, options } = req.body;
+
+    if (!pollId || !question || !Array.isArray(options)) {
+        return res.status(400).json({ error: "Missing fields for update" });
+    }
+
+    const updateQuestion = `UPDATE Polls SET question = ? WHERE pollId = ?`;
+    connection.query(updateQuestion, [question, pollId], (err) => {
+        if (err) {
+            console.error("Error updating poll question:", err.message);
+            return res.status(500).json({ error: err.message });
+        }
+
+        const promises = options.map((opt) => {
+            if (opt.optionId) {
+                // Update existing option
+                return new Promise((resolve, reject) => {
+                    const updateSql = `UPDATE PollOptions SET optionText = ? WHERE optionId = ? AND pollId = ?`;
+                    connection.query(updateSql, [opt.text, opt.optionId, pollId], (err) => {
+                        if (err) reject(err);
+                        else resolve();
+                    });
+                });
+            } else {
+                // Insert new option
+                return new Promise((resolve, reject) => {
+                    const insertSql = `INSERT INTO PollOptions (pollId, optionText, votes) VALUES (?, ?, 0)`;
+                    connection.query(insertSql, [pollId, opt.text], (err) => {
+                        if (err) reject(err);
+                        else resolve();
+                    });
+                });
+            }
+        });
+
+        Promise.all(promises)
+            .then(() => {
+                res.json({ success: true });
+                connection.end();
+            })
+            .catch((e) => {
+                console.error("Error updating/inserting options:", e.message);
+                res.status(500).json({ error: "Failed to update options" });
+                connection.end();
+            });
+    });
+});
+
+app.post("/api/closePoll", (req, res) => {
+    const connection = mysql.createConnection(config);
+    const { pollId } = req.body;
+
+    if (!pollId) {
+        return res.status(400).json({ error: "Missing pollId" });
+    }
+
+    const sql = `UPDATE Polls SET status = 'closed' WHERE pollId = ?`;
+
+    connection.query(sql, [pollId], (err) => {
+        connection.end();
+        if (err) {
+            console.error("Error closing poll:", err.message);
+            return res.status(500).json({ error: err.message });
+        }
+        res.json({ success: true });
+    });
+});
+
 app.listen(port, () => console.log(`Listening on port ${port}`));
 
 app.get("/api/getFloorPlan/:building/:floor", (req, res) => {
