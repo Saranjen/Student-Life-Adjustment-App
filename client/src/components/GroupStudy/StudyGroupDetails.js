@@ -103,7 +103,7 @@ const StudyGroupDetails = () => {
 
   const handleVote = async optionId => {
     try {
-      const res = await fetch('/api/vote', {
+      const res = await fetch('/api/revote', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({optionId, username}),
@@ -220,7 +220,7 @@ const StudyGroupDetails = () => {
         ))}
       </Grid>
 
-      {poll ? (
+      {poll && (
         <Box mt={5}>
           <Box
             display="flex"
@@ -284,22 +284,24 @@ const StudyGroupDetails = () => {
                         bgcolor="#1976d2"
                       />
                     </Box>
-                    {!hasVoted && poll.status === 'active' ? (
-                      <Button
-                        variant="contained"
-                        size="small"
-                        onClick={() => handleVote(opt.optionId)}
-                        sx={{mt: 1}}
-                      >
-                        Vote
-                      </Button>
-                    ) : opt.votedByUser ? (
-                      <Typography
-                        variant="body2"
-                        sx={{mt: 1, color: 'green', fontWeight: 'bold'}}
-                      >
-                        ✅ You voted for this
-                      </Typography>
+                    {poll.status === 'active' ? (
+                      opt.votedByUser ? (
+                        <Typography
+                          variant="body2"
+                          sx={{mt: 1, color: 'green', fontWeight: 'bold'}}
+                        >
+                          ✅ You voted for this
+                        </Typography>
+                      ) : (
+                        <Button
+                          variant="contained"
+                          size="small"
+                          onClick={() => handleVote(opt.optionId)}
+                          sx={{mt: 1}}
+                        >
+                          Vote
+                        </Button>
+                      )
                     ) : null}
                   </CardContent>
                 </Card>
@@ -313,63 +315,63 @@ const StudyGroupDetails = () => {
             </Typography>
           )}
         </Box>
-      ) : (
-        isCreator && (
-          <Box mt={5}>
-            <Typography variant="h5" mb={2}>
-              Create a Poll
-            </Typography>
-            <TextField
-              label="Poll Question"
-              value={question}
-              onChange={e => setQuestion(e.target.value)}
-              fullWidth
-              margin="normal"
-            />
-            {options.map((opt, idx) => (
-              <Box key={idx} display="flex" alignItems="center" gap={2} mb={1}>
-                <TextField
-                  label={`Option ${idx + 1}`}
-                  value={opt.text}
-                  onChange={e => {
-                    const updated = [...options];
-                    updated[idx].text = e.target.value;
-                    setOptions(updated);
-                  }}
-                  fullWidth
-                />
-                {options.length > 2 && (
-                  <IconButton
-                    onClick={() =>
-                      setOptions(options.filter((_, i) => i !== idx))
-                    }
-                    color="error"
-                  >
-                    <Delete />
-                  </IconButton>
-                )}
-              </Box>
-            ))}
-            <Box display="flex" gap={2} mt={2}>
-              <Button
-                variant="outlined"
-                startIcon={<Add />}
-                onClick={() => setOptions([...options, {text: ''}])}
-                disabled={options.length >= 10}
-              >
-                Add Option
-              </Button>
-              <Button
-                variant="contained"
-                color="primary"
-                onClick={handleCreatePoll}
-                disabled={!question || validOptionCount < 2}
-              >
-                Create Poll
-              </Button>
+      )}
+
+      {isCreator && !poll && (
+        <Box mt={5}>
+          <Typography variant="h5" mb={2}>
+            Create a Poll
+          </Typography>
+          <TextField
+            label="Poll Question"
+            value={question}
+            onChange={e => setQuestion(e.target.value)}
+            fullWidth
+            margin="normal"
+          />
+          {options.map((opt, idx) => (
+            <Box key={idx} display="flex" alignItems="center" gap={2} mb={1}>
+              <TextField
+                label={`Option ${idx + 1}`}
+                value={opt.text}
+                onChange={e => {
+                  const updated = [...options];
+                  updated[idx].text = e.target.value;
+                  setOptions(updated);
+                }}
+                fullWidth
+              />
+              {options.length > 2 && (
+                <IconButton
+                  onClick={() =>
+                    setOptions(options.filter((_, i) => i !== idx))
+                  }
+                  color="error"
+                >
+                  <Delete />
+                </IconButton>
+              )}
             </Box>
+          ))}
+          <Box display="flex" gap={2} mt={2}>
+            <Button
+              variant="outlined"
+              startIcon={<Add />}
+              onClick={() => setOptions([...options, {text: ''}])}
+              disabled={options.length >= 10}
+            >
+              Add Option
+            </Button>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={handleCreatePoll}
+              disabled={!question || validOptionCount < 2}
+            >
+              Create Poll
+            </Button>
           </Box>
-        )
+        </Box>
       )}
 
       <Dialog
@@ -399,7 +401,6 @@ const StudyGroupDetails = () => {
                 }}
                 fullWidth
               />
-              {/* No delete button here */}
             </Box>
           ))}
           <Button
@@ -417,9 +418,7 @@ const StudyGroupDetails = () => {
           <Button
             onClick={handleEditPoll}
             variant="contained"
-            disabled={
-              !question || options.filter(o => o.text.trim() !== '').length < 2
-            }
+            disabled={!question || validOptionCount < 2}
           >
             Save Changes
           </Button>
