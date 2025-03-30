@@ -639,48 +639,59 @@ app.get("/api/getStudyGroupDetails", (req, res) => {
             }
 
             const pollQuery = `
-                SELECT p.pollId, p.question, p.status, o.optionId, o.optionText, o.votes
+                SELECT p.pollId, p.question, p.status, p.createdAt, o.optionId, o.optionText, o.votes
                 FROM Polls p
                 LEFT JOIN PollOptions o ON p.pollId = o.pollId
                 WHERE p.groupId = ?
+                ORDER BY p.createdAt DESC, o.optionId
             `;
 
             connection.query(pollQuery, [groupId], (pollErr, pollResults) => {
                 if (pollErr) {
-                    console.error("Error fetching poll:", pollErr.message);
+                    console.error("Error fetching polls:", pollErr.message);
                     connection.end();
                     return res.status(500).json({ error: pollErr.message });
                 }
 
-                let poll = null;
-                let pollId = null;
+                const pollsMap = {};
+                for (const row of pollResults) {
+                    if (!pollsMap[row.pollId]) {
+                        pollsMap[row.pollId] = {
+                            pollId: row.pollId,
+                            question: row.question,
+                            status: row.status,
+                            createdAt: row.createdAt,
+                            options: [],
+                        };
+                    }
 
-                if (pollResults.length > 0) {
-                    pollId = pollResults[0].pollId;
-                    poll = {
-                        pollId,
-                        question: pollResults[0].question,
-                        status: pollResults[0].status,
-                        options: pollResults.map((r) => ({
-                            optionId: r.optionId,
-                            text: r.optionText,
-                            votes: r.votes,
-                        })),
-                    };
+                    if (row.optionId) {
+                        pollsMap[row.pollId].options.push({
+                            optionId: row.optionId,
+                            text: row.optionText,
+                            votes: row.votes,
+                        });
+                    }
                 }
 
-                if (!poll || !username) {
+                const allPolls = Object.values(pollsMap);
+                const activePoll = allPolls.find((p) => p.status === "active") || null;
+                const previousPolls = allPolls.filter((p) => p.status === "closed");
+
+                // If no active poll or no user, return as is
+                if (!activePoll || !username) {
                     connection.end();
                     return res.status(200).json({
                         group,
                         members: memberResults,
-                        poll,
+                        poll: activePoll,
+                        previousPolls,
                         hasVoted: false,
                     });
                 }
 
                 const voteCheck = `SELECT * FROM PollVotes WHERE pollId = ? AND username = ?`;
-                connection.query(voteCheck, [pollId, username], (voteErr, voteResults) => {
+                connection.query(voteCheck, [activePoll.pollId, username], (voteErr, voteResults) => {
                     connection.end();
 
                     if (voteErr) {
@@ -691,8 +702,8 @@ app.get("/api/getStudyGroupDetails", (req, res) => {
                     const votedOptionId = voteResults[0]?.optionId;
 
                     const enhancedPoll = {
-                        ...poll,
-                        options: poll.options.map((option) => ({
+                        ...activePoll,
+                        options: activePoll.options.map((option) => ({
                             ...option,
                             votedByUser: option.optionId === votedOptionId,
                         })),
@@ -702,6 +713,7 @@ app.get("/api/getStudyGroupDetails", (req, res) => {
                         group,
                         members: memberResults,
                         poll: enhancedPoll,
+                        previousPolls,
                         hasVoted: voteResults.length > 0,
                     });
                 });
