@@ -1,5 +1,4 @@
 import React, {useEffect, useState} from 'react';
-import {useParams, useNavigate} from 'react-router-dom';
 import {
   Box,
   Typography,
@@ -9,10 +8,15 @@ import {
   Button,
   TextField,
   IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from '@mui/material';
+import {Add, Delete, Edit} from '@mui/icons-material';
 import {styled} from '@mui/material/styles';
+import {useParams, useNavigate} from 'react-router-dom';
 import {useSelector} from 'react-redux';
-import {Add, Delete} from '@mui/icons-material';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -47,8 +51,9 @@ const StudyGroupDetails = () => {
   const [members, setMembers] = useState([]);
   const [poll, setPoll] = useState(null);
   const [question, setQuestion] = useState('');
-  const [options, setOptions] = useState(['', '']);
+  const [options, setOptions] = useState([]);
   const [hasVoted, setHasVoted] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const userData = useSelector(state => state.user.userData);
   const username = userData?.username;
   const isCreator = username && group?.createdBy === username;
@@ -74,16 +79,22 @@ const StudyGroupDetails = () => {
 
   const handleCreatePoll = async () => {
     try {
+      const validOptions = options.filter(o => o.text.trim() !== '');
       const res = await fetch('/api/createPoll', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({groupId, question, options, createdBy: username}),
+        body: JSON.stringify({
+          groupId,
+          question,
+          options: validOptions.map(o => o.text),
+          createdBy: username,
+        }),
       });
       const data = await res.json();
       if (data.success) {
         fetchDetails();
         setQuestion('');
-        setOptions(['', '']);
+        setOptions([]);
       }
     } catch (err) {
       console.error('Poll creation failed:', err);
@@ -107,6 +118,51 @@ const StudyGroupDetails = () => {
       console.error('Voting failed:', err);
     }
   };
+
+  const handleClosePoll = async () => {
+    try {
+      const res = await fetch('/api/closePoll', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({pollId: poll.pollId}),
+      });
+      if (res.ok) {
+        fetchDetails();
+      }
+    } catch (err) {
+      console.error('Failed to close poll:', err);
+    }
+  };
+
+  const openEditDialog = () => {
+    setQuestion(poll.question);
+    setOptions(poll.options.map(o => ({optionId: o.optionId, text: o.text})));
+    setEditDialogOpen(true);
+  };
+
+  const handleEditPoll = async () => {
+    try {
+      const validOptions = options.filter(o => o.text.trim() !== '');
+      const res = await fetch('/api/updatePoll', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          pollId: poll.pollId,
+          question,
+          options: validOptions,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setEditDialogOpen(false);
+        fetchDetails();
+      }
+    } catch (err) {
+      console.error('Failed to edit poll:', err);
+    }
+  };
+
+  const validOptionCount = options.filter(opt => opt.text.trim() !== '').length;
 
   if (!group) return <Typography>Loading...</Typography>;
 
@@ -166,9 +222,33 @@ const StudyGroupDetails = () => {
 
       {poll ? (
         <Box mt={5}>
-          <Typography variant="h5" mb={2}>
-            Poll: {poll.question}
-          </Typography>
+          <Box
+            display="flex"
+            justifyContent="space-between"
+            alignItems="center"
+            mb={2}
+          >
+            <Typography variant="h5">Poll: {poll.question}</Typography>
+            {isCreator && poll.status === 'active' && (
+              <Box display="flex" gap={1}>
+                <Button
+                  variant="outlined"
+                  startIcon={<Edit />}
+                  onClick={openEditDialog}
+                >
+                  Edit
+                </Button>
+                <Button
+                  variant="outlined"
+                  color="error"
+                  onClick={handleClosePoll}
+                >
+                  Close Poll
+                </Button>
+              </Box>
+            )}
+          </Box>
+
           <Box display="flex" flexDirection="column" gap={2}>
             {poll.options.map(opt => {
               const totalVotes = poll.options.reduce(
@@ -177,7 +257,6 @@ const StudyGroupDetails = () => {
               );
               const percentage =
                 totalVotes > 0 ? Math.round((opt.votes / totalVotes) * 100) : 0;
-
               return (
                 <Card key={opt.optionId}>
                   <CardContent>
@@ -192,7 +271,6 @@ const StudyGroupDetails = () => {
                         {percentage}%)
                       </Typography>
                     </Box>
-
                     <Box
                       mt={1}
                       height={10}
@@ -206,13 +284,12 @@ const StudyGroupDetails = () => {
                         bgcolor="#1976d2"
                       />
                     </Box>
-
-                    {!hasVoted ? (
+                    {!hasVoted && poll.status === 'active' ? (
                       <Button
                         variant="contained"
                         size="small"
                         onClick={() => handleVote(opt.optionId)}
-                        sx={{mt: 1, alignSelf: 'flex-start'}}
+                        sx={{mt: 1}}
                       >
                         Vote
                       </Button>
@@ -229,6 +306,12 @@ const StudyGroupDetails = () => {
               );
             })}
           </Box>
+
+          {poll.status === 'closed' && (
+            <Typography variant="body2" mt={2} color="error" fontWeight="bold">
+              This poll is closed. Voting is disabled.
+            </Typography>
+          )}
         </Box>
       ) : (
         isCreator && (
@@ -247,20 +330,19 @@ const StudyGroupDetails = () => {
               <Box key={idx} display="flex" alignItems="center" gap={2} mb={1}>
                 <TextField
                   label={`Option ${idx + 1}`}
-                  value={opt}
+                  value={opt.text}
                   onChange={e => {
                     const updated = [...options];
-                    updated[idx] = e.target.value;
+                    updated[idx].text = e.target.value;
                     setOptions(updated);
                   }}
                   fullWidth
                 />
                 {options.length > 2 && (
                   <IconButton
-                    onClick={() => {
-                      const updated = options.filter((_, i) => i !== idx);
-                      setOptions(updated);
-                    }}
+                    onClick={() =>
+                      setOptions(options.filter((_, i) => i !== idx))
+                    }
                     color="error"
                   >
                     <Delete />
@@ -268,12 +350,11 @@ const StudyGroupDetails = () => {
                 )}
               </Box>
             ))}
-
             <Box display="flex" gap={2} mt={2}>
               <Button
                 variant="outlined"
                 startIcon={<Add />}
-                onClick={() => setOptions([...options, ''])}
+                onClick={() => setOptions([...options, {text: ''}])}
                 disabled={options.length >= 10}
               >
                 Add Option
@@ -282,7 +363,7 @@ const StudyGroupDetails = () => {
                 variant="contained"
                 color="primary"
                 onClick={handleCreatePoll}
-                disabled={!question || options.some(opt => opt.trim() === '')}
+                disabled={!question || validOptionCount < 2}
               >
                 Create Poll
               </Button>
@@ -290,6 +371,67 @@ const StudyGroupDetails = () => {
           </Box>
         )
       )}
+
+      <Dialog
+        open={editDialogOpen}
+        onClose={() => setEditDialogOpen(false)}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>Edit Poll</DialogTitle>
+        <DialogContent>
+          <TextField
+            label="Poll Question"
+            value={question}
+            onChange={e => setQuestion(e.target.value)}
+            fullWidth
+            margin="normal"
+          />
+          {options.map((opt, idx) => (
+            <Box key={idx} display="flex" alignItems="center" gap={2} mb={1}>
+              <TextField
+                label={`Option ${idx + 1}`}
+                value={opt.text}
+                onChange={e => {
+                  const updated = [...options];
+                  updated[idx].text = e.target.value;
+                  setOptions(updated);
+                }}
+                fullWidth
+              />
+              {options.length > 2 && (
+                <IconButton
+                  onClick={() =>
+                    setOptions(options.filter((_, i) => i !== idx))
+                  }
+                  color="error"
+                >
+                  <Delete />
+                </IconButton>
+              )}
+            </Box>
+          ))}
+          <Button
+            variant="outlined"
+            startIcon={<Add />}
+            onClick={() => setOptions([...options, {text: ''}])}
+            disabled={options.length >= 10}
+            sx={{mt: 1}}
+          >
+            Add Option
+          </Button>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEditDialogOpen(false)}>Cancel</Button>
+          <Button
+            onClick={handleEditPoll}
+            variant="contained"
+            disabled={!question || validOptionCount < 2}
+          >
+            Save Changes
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

@@ -580,7 +580,7 @@ app.get("/api/getStudyGroupDetails", (req, res) => {
             }
 
             const pollQuery = `
-                SELECT p.pollId, p.question, o.optionId, o.optionText, o.votes
+                SELECT p.pollId, p.question, p.status, o.optionId, o.optionText, o.votes
                 FROM Polls p
                 LEFT JOIN PollOptions o ON p.pollId = o.pollId
                 WHERE p.groupId = ?
@@ -599,7 +599,9 @@ app.get("/api/getStudyGroupDetails", (req, res) => {
                 if (pollResults.length > 0) {
                     pollId = pollResults[0].pollId;
                     poll = {
+                        pollId,
                         question: pollResults[0].question,
+                        status: pollResults[0].status,
                         options: pollResults.map((r) => ({
                             optionId: r.optionId,
                             text: r.optionText,
@@ -712,6 +714,76 @@ app.post("/api/vote", (req, res) => {
                 });
             });
         });
+    });
+});
+
+app.post("/api/updatePoll", (req, res) => {
+    const connection = mysql.createConnection(config);
+    const { pollId, question, options } = req.body;
+
+    if (!pollId || !question || !Array.isArray(options)) {
+        return res.status(400).json({ error: "Missing fields for update" });
+    }
+
+    const updateQuestion = `UPDATE Polls SET question = ? WHERE pollId = ?`;
+    connection.query(updateQuestion, [question, pollId], (err) => {
+        if (err) {
+            console.error("Error updating poll question:", err.message);
+            return res.status(500).json({ error: err.message });
+        }
+
+        const promises = options.map((opt) => {
+            if (opt.optionId) {
+                // Update existing option
+                return new Promise((resolve, reject) => {
+                    const updateSql = `UPDATE PollOptions SET optionText = ? WHERE optionId = ? AND pollId = ?`;
+                    connection.query(updateSql, [opt.text, opt.optionId, pollId], (err) => {
+                        if (err) reject(err);
+                        else resolve();
+                    });
+                });
+            } else {
+                // Insert new option
+                return new Promise((resolve, reject) => {
+                    const insertSql = `INSERT INTO PollOptions (pollId, optionText, votes) VALUES (?, ?, 0)`;
+                    connection.query(insertSql, [pollId, opt.text], (err) => {
+                        if (err) reject(err);
+                        else resolve();
+                    });
+                });
+            }
+        });
+
+        Promise.all(promises)
+            .then(() => {
+                res.json({ success: true });
+                connection.end();
+            })
+            .catch((e) => {
+                console.error("Error updating/inserting options:", e.message);
+                res.status(500).json({ error: "Failed to update options" });
+                connection.end();
+            });
+    });
+});
+
+app.post("/api/closePoll", (req, res) => {
+    const connection = mysql.createConnection(config);
+    const { pollId } = req.body;
+
+    if (!pollId) {
+        return res.status(400).json({ error: "Missing pollId" });
+    }
+
+    const sql = `UPDATE Polls SET status = 'closed' WHERE pollId = ?`;
+
+    connection.query(sql, [pollId], (err) => {
+        connection.end();
+        if (err) {
+            console.error("Error closing poll:", err.message);
+            return res.status(500).json({ error: err.message });
+        }
+        res.json({ success: true });
     });
 });
 
