@@ -399,16 +399,7 @@ const StudyGroupDetails = () => {
                 }}
                 fullWidth
               />
-              {options.length > 2 && (
-                <IconButton
-                  onClick={() =>
-                    setOptions(options.filter((_, i) => i !== idx))
-                  }
-                  color="error"
-                >
-                  <Delete />
-                </IconButton>
-              )}
+              {/* No delete button here */}
             </Box>
           ))}
           <Button
@@ -426,7 +417,9 @@ const StudyGroupDetails = () => {
           <Button
             onClick={handleEditPoll}
             variant="contained"
-            disabled={!question || validOptionCount < 2}
+            disabled={
+              !question || options.filter(o => o.text.trim() !== '').length < 2
+            }
           >
             Save Changes
           </Button>
