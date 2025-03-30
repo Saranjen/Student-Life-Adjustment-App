@@ -57,6 +57,9 @@ const StudyGroupDetails = () => {
   const userData = useSelector(state => state.user.userData);
   const username = userData?.username;
   const isCreator = username && group?.createdBy === username;
+  const [showPreviousPolls, setShowPreviousPolls] = useState(true);
+
+  const [previousPolls, setPreviousPolls] = useState([]);
 
   const fetchDetails = async () => {
     try {
@@ -66,8 +69,9 @@ const StudyGroupDetails = () => {
       const data = await res.json();
       setGroup(data.group);
       setMembers(data.members);
-      if (data.poll) setPoll(data.poll);
+      setPoll(data.poll);
       setHasVoted(data.hasVoted);
+      setPreviousPolls(data.previousPolls || []);
     } catch (err) {
       console.error('Failed to fetch group details:', err);
     }
@@ -127,6 +131,8 @@ const StudyGroupDetails = () => {
         body: JSON.stringify({pollId: poll.pollId}),
       });
       if (res.ok) {
+        setQuestion('');
+        setOptions([{text: ''}, {text: ''}]); // Reset form options to default two empty fields
         fetchDetails();
       }
     } catch (err) {
@@ -244,6 +250,22 @@ const StudyGroupDetails = () => {
                   onClick={handleClosePoll}
                 >
                   Close Poll
+                </Button>
+              </Box>
+            )}
+
+            {isCreator && poll?.status === 'closed' && (
+              <Box mt={4}>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  onClick={() => {
+                    setQuestion('');
+                    setOptions([{text: ''}, {text: ''}]);
+                    setPoll(null); // Temporarily null to show create form
+                  }}
+                >
+                  Create New Poll
                 </Button>
               </Box>
             )}
@@ -371,6 +393,64 @@ const StudyGroupDetails = () => {
               Create Poll
             </Button>
           </Box>
+        </Box>
+      )}
+
+      {previousPolls.length > 0 && (
+        <Box mt={6}>
+          <Box
+            display="flex"
+            justifyContent="space-between"
+            alignItems="center"
+            mb={2}
+          >
+            <Typography variant="h5">Previous Polls</Typography>
+            <Button
+              variant="outlined"
+              onClick={() => setShowPreviousPolls(prev => !prev)}
+            >
+              {showPreviousPolls ? 'Hide' : 'Show'}
+            </Button>
+          </Box>
+
+          {showPreviousPolls &&
+            [...previousPolls]
+              .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+              .map(prev => (
+                <Box key={prev.pollId} mb={3}>
+                  <Typography variant="h6">{prev.question}</Typography>
+                  {prev.options.map(opt => {
+                    const total = prev.options.reduce(
+                      (sum, o) => sum + o.votes,
+                      0,
+                    );
+                    const percent =
+                      total > 0 ? Math.round((opt.votes / total) * 100) : 0;
+                    return (
+                      <Card key={opt.optionId} sx={{mt: 1}}>
+                        <CardContent>
+                          <Typography>
+                            {opt.text} — {opt.votes} vote
+                            {opt.votes !== 1 ? 's' : ''} ({percent}%)
+                          </Typography>
+                          <Box
+                            mt={1}
+                            height={10}
+                            bgcolor="#e0e0e0"
+                            borderRadius={5}
+                          >
+                            <Box
+                              height="100%"
+                              width={`${percent}%`}
+                              bgcolor="#1976d2"
+                            />
+                          </Box>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </Box>
+              ))}
         </Box>
       )}
 
