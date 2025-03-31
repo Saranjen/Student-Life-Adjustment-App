@@ -65,24 +65,40 @@ const CreateStudyGroupForm = ({open, handleClose, fetchGroups}) => {
   const handleSubmit = async e => {
     e.preventDefault();
     try {
-      const response = await fetch('/api/createStudyGroup', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({...group, createdBy}),
-      });
+      const baseDate = new Date(group.date);
 
-      if (!response.ok) throw new Error('Failed to create study group');
-      const result = await response.json();
-      const newGroupId = result.groupId;
+      for (let i = 0; i < (group.recurring ? 4 : 1); i++) {
+        const sessionDate = new Date(baseDate);
+        sessionDate.setDate(baseDate.getDate() + i * 7);
 
-      await fetch('/api/addGroupMember', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          groupId: newGroupId,
-          username: createdBy,
-        }),
-      });
+        const sessionGroup = {
+          ...group,
+          title: group.recurring
+            ? `Week${i + 1} - ${group.title}`
+            : group.title,
+          date: sessionDate.toISOString().split('T')[0],
+        };
+
+        const response = await fetch('/api/createStudyGroup', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({...sessionGroup, createdBy}),
+        });
+
+        if (!response.ok) throw new Error('Failed to create study group');
+        const result = await response.json();
+        const newGroupId = result.groupId;
+
+        // Add creator to each session
+        await fetch('/api/addGroupMember', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            groupId: newGroupId,
+            username: createdBy,
+          }),
+        });
+      }
 
       fetchGroups();
       setGroup({

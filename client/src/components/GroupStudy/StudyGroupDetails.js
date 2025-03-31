@@ -132,7 +132,7 @@ const StudyGroupDetails = () => {
       });
       if (res.ok) {
         setQuestion('');
-        setOptions([{text: ''}, {text: ''}]); // Reset form options to default two empty fields
+        setOptions([]);
         fetchDetails();
       }
     } catch (err) {
@@ -280,8 +280,8 @@ const StudyGroupDetails = () => {
                   color="primary"
                   onClick={() => {
                     setQuestion('');
-                    setOptions([{text: ''}, {text: ''}]);
-                    setPoll(null); // Temporarily null to show create form
+                    setOptions([]); // clear options explicitly
+                    setPoll(null);
                   }}
                 >
                   Create New Poll
