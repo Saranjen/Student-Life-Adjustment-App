@@ -13,6 +13,8 @@ import {styled} from '@mui/material/styles';
 import {useSelector} from 'react-redux';
 import {useNavigate} from 'react-router-dom';
 import StudyGroupFilter from './StudyGroupFilter';
+import {IconButton} from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -96,6 +98,19 @@ const JoinedStudyGroup = () => {
     } catch (err) {
       console.error('Leave Error:', err);
       alert('Failed to leave the study group');
+    }
+  };
+
+  const handleDeleteGroup = async groupId => {
+    try {
+      const res = await fetch(`/api/deleteStudyGroup/${groupId}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Failed to delete group');
+      fetchJoinedGroups();
+    } catch (err) {
+      console.error('Delete Error:', err);
+      alert('Failed to delete the study group');
     }
   };
 
@@ -271,7 +286,20 @@ const JoinedStudyGroup = () => {
           filterGroups(pastGroups).map(group => (
             <Grid item xs={12} sm={6} md={4} key={group.groupId}>
               <StyledCard>
-                <CardContent>
+                <CardContent sx={{position: 'relative'}}>
+                  <IconButton
+                    onClick={() => handleDeleteGroup(group.groupId)}
+                    sx={{
+                      position: 'absolute',
+                      top: 0,
+                      right: 0,
+                      color: 'red',
+                    }}
+                    aria-label="delete"
+                  >
+                    <CloseIcon />
+                  </IconButton>
+
                   <Typography variant="h6">{group.title}</Typography>
                   <Typography color="textSecondary">{group.subject}</Typography>
                   <Typography>
