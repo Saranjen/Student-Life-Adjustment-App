@@ -140,6 +140,25 @@ const StudyGroupDetails = () => {
     }
   };
 
+  const handleDeletePoll = async pollId => {
+    if (!window.confirm('Are you sure you want to delete this poll?')) return;
+
+    try {
+      const res = await fetch(`/api/deletePoll/${pollId}`, {
+        method: 'DELETE',
+      });
+
+      if (res.ok) {
+        fetchDetails(); // refresh the data
+      } else {
+        const err = await res.json();
+        alert(err.error || 'Failed to delete poll.');
+      }
+    } catch (err) {
+      console.error('Delete failed:', err);
+    }
+  };
+
   const openEditDialog = () => {
     setQuestion(poll.question);
     setOptions(poll.options.map(o => ({optionId: o.optionId, text: o.text})));
@@ -418,7 +437,23 @@ const StudyGroupDetails = () => {
               .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
               .map(prev => (
                 <Box key={prev.pollId} mb={3}>
-                  <Typography variant="h6">{prev.question}</Typography>
+                  <Box
+                    display="flex"
+                    justifyContent="space-between"
+                    alignItems="center"
+                  >
+                    <Typography variant="h6">{prev.question}</Typography>
+                    {isCreator && (
+                      <Button
+                        variant="contained"
+                        color="error"
+                        onClick={() => handleDeletePoll(prev.pollId)}
+                        sx={{color: 'white'}}
+                      >
+                        Delete
+                      </Button>
+                    )}
+                  </Box>
                   {prev.options.map(opt => {
                     const total = prev.options.reduce(
                       (sum, o) => sum + o.votes,
