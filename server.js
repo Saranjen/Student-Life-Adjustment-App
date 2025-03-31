@@ -994,6 +994,40 @@ app.post("/api/revote", (req, res) => {
     });
 });
 
+app.delete("/api/deletePoll/:pollId", (req, res) => {
+    const { pollId } = req.params;
+    const connection = mysql.createConnection(config);
+
+    // First delete votes
+    const deleteVotes = "DELETE FROM PollVotes WHERE pollId = ?";
+    connection.query(deleteVotes, [pollId], (err) => {
+        if (err) {
+            console.error("Failed to delete votes:", err);
+            return res.status(500).json({ error: "Failed to delete poll votes" });
+        }
+
+        // Then delete poll options
+        const deleteOptions = "DELETE FROM PollOptions WHERE pollId = ?";
+        connection.query(deleteOptions, [pollId], (err) => {
+            if (err) {
+                console.error("Failed to delete options:", err);
+                return res.status(500).json({ error: "Failed to delete poll options" });
+            }
+
+            // Then delete the poll
+            const deletePoll = "DELETE FROM Polls WHERE pollId = ?";
+            connection.query(deletePoll, [pollId], (err, result) => {
+                connection.end();
+                if (err) {
+                    console.error("Failed to delete poll:", err);
+                    return res.status(500).json({ error: "Failed to delete poll" });
+                }
+                res.status(200).json({ success: true });
+            });
+        });
+    });
+});
+
 app.listen(port, () => console.log(`Listening on port ${port}`));
 
 app.get("/api/getFloorPlan/:building/:floor", (req, res) => {
