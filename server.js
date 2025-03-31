@@ -466,29 +466,88 @@ app.post("/api/updateStudyGroup", (req, res) => {
 
 app.delete("/api/deleteStudyGroup/:groupId", (req, res) => {
     const { groupId } = req.params;
-    let connection = mysql.createConnection(config);
+    const connection = mysql.createConnection(config);
 
-    // Delete from StudyGroupMembers first due to FK constraint
-    const deleteMembersSQL = "DELETE FROM StudyGroupMembers WHERE groupId = ?";
-    connection.query(deleteMembersSQL, [groupId], (err, memberResult) => {
+    connection.beginTransaction((err) => {
         if (err) {
-            console.error("Error deleting study group members:", err);
-            return res.status(500).json({ error: "Failed to delete study group members" });
+            console.error("Transaction start error:", err);
+            return res.status(500).json({ error: "Failed to start transaction" });
         }
 
-        // Then delete the Study Group
-        const deleteGroupSQL = "DELETE FROM StudyGroups WHERE groupId = ?";
-        connection.query(deleteGroupSQL, [groupId], (err, groupResult) => {
+        // Step 1: Delete poll votes
+        const deleteVotes = `
+        DELETE v FROM PollVotes v
+        JOIN Polls p ON v.pollId = p.pollId
+        WHERE p.groupId = ?
+      `;
+
+        connection.query(deleteVotes, [groupId], (err) => {
             if (err) {
-                console.error("Error deleting study group:", err);
-                return res.status(500).json({ error: "Failed to delete study group" });
+                return connection.rollback(() => {
+                    console.error("Failed to delete poll votes:", err);
+                    res.status(500).json({ error: "Failed to delete poll votes" });
+                });
             }
 
-            if (groupResult.affectedRows === 0) {
-                return res.status(404).json({ error: "Study group not found" });
-            }
+            // Step 2: Delete poll options
+            const deleteOptions = `
+          DELETE o FROM PollOptions o
+          JOIN Polls p ON o.pollId = p.pollId
+          WHERE p.groupId = ?
+        `;
 
-            res.status(200).json({ message: "Study group deleted successfully" });
+            connection.query(deleteOptions, [groupId], (err) => {
+                if (err) {
+                    return connection.rollback(() => {
+                        console.error("Failed to delete poll options:", err);
+                        res.status(500).json({ error: "Failed to delete poll options" });
+                    });
+                }
+
+                // Step 3: Delete polls
+                const deletePolls = `DELETE FROM Polls WHERE groupId = ?`;
+                connection.query(deletePolls, [groupId], (err) => {
+                    if (err) {
+                        return connection.rollback(() => {
+                            console.error("Failed to delete polls:", err);
+                            res.status(500).json({ error: "Failed to delete polls" });
+                        });
+                    }
+
+                    // Step 4: Delete group members
+                    const deleteMembers = `DELETE FROM StudyGroupMembers WHERE groupId = ?`;
+                    connection.query(deleteMembers, [groupId], (err) => {
+                        if (err) {
+                            return connection.rollback(() => {
+                                console.error("Failed to delete group members:", err);
+                                res.status(500).json({ error: "Failed to delete group members" });
+                            });
+                        }
+
+                        // Step 5: Delete the study group
+                        const deleteGroup = `DELETE FROM StudyGroups WHERE groupId = ?`;
+                        connection.query(deleteGroup, [groupId], (err, result) => {
+                            if (err) {
+                                return connection.rollback(() => {
+                                    console.error("Failed to delete group:", err);
+                                    res.status(500).json({ error: "Failed to delete study group" });
+                                });
+                            }
+
+                            connection.commit((err) => {
+                                if (err) {
+                                    return connection.rollback(() => {
+                                        console.error("Commit failed:", err);
+                                        res.status(500).json({ error: "Transaction commit failed" });
+                                    });
+                                }
+
+                                res.status(200).json({ message: "Study group and related data deleted successfully" });
+                            });
+                        });
+                    });
+                });
+            });
         });
     });
 });
@@ -580,48 +639,59 @@ app.get("/api/getStudyGroupDetails", (req, res) => {
             }
 
             const pollQuery = `
-                SELECT p.pollId, p.question, p.status, o.optionId, o.optionText, o.votes
+                SELECT p.pollId, p.question, p.status, p.createdAt, o.optionId, o.optionText, o.votes
                 FROM Polls p
                 LEFT JOIN PollOptions o ON p.pollId = o.pollId
                 WHERE p.groupId = ?
+                ORDER BY p.createdAt DESC, o.optionId
             `;
 
             connection.query(pollQuery, [groupId], (pollErr, pollResults) => {
                 if (pollErr) {
-                    console.error("Error fetching poll:", pollErr.message);
+                    console.error("Error fetching polls:", pollErr.message);
                     connection.end();
                     return res.status(500).json({ error: pollErr.message });
                 }
 
-                let poll = null;
-                let pollId = null;
+                const pollsMap = {};
+                for (const row of pollResults) {
+                    if (!pollsMap[row.pollId]) {
+                        pollsMap[row.pollId] = {
+                            pollId: row.pollId,
+                            question: row.question,
+                            status: row.status,
+                            createdAt: row.createdAt,
+                            options: [],
+                        };
+                    }
 
-                if (pollResults.length > 0) {
-                    pollId = pollResults[0].pollId;
-                    poll = {
-                        pollId,
-                        question: pollResults[0].question,
-                        status: pollResults[0].status,
-                        options: pollResults.map((r) => ({
-                            optionId: r.optionId,
-                            text: r.optionText,
-                            votes: r.votes,
-                        })),
-                    };
+                    if (row.optionId) {
+                        pollsMap[row.pollId].options.push({
+                            optionId: row.optionId,
+                            text: row.optionText,
+                            votes: row.votes,
+                        });
+                    }
                 }
 
-                if (!poll || !username) {
+                const allPolls = Object.values(pollsMap);
+                const activePoll = allPolls.find((p) => p.status === "active") || null;
+                const previousPolls = allPolls.filter((p) => p.status === "closed");
+
+                // If no active poll or no user, return as is
+                if (!activePoll || !username) {
                     connection.end();
                     return res.status(200).json({
                         group,
                         members: memberResults,
-                        poll,
+                        poll: activePoll,
+                        previousPolls,
                         hasVoted: false,
                     });
                 }
 
                 const voteCheck = `SELECT * FROM PollVotes WHERE pollId = ? AND username = ?`;
-                connection.query(voteCheck, [pollId, username], (voteErr, voteResults) => {
+                connection.query(voteCheck, [activePoll.pollId, username], (voteErr, voteResults) => {
                     connection.end();
 
                     if (voteErr) {
@@ -632,8 +702,8 @@ app.get("/api/getStudyGroupDetails", (req, res) => {
                     const votedOptionId = voteResults[0]?.optionId;
 
                     const enhancedPoll = {
-                        ...poll,
-                        options: poll.options.map((option) => ({
+                        ...activePoll,
+                        options: activePoll.options.map((option) => ({
                             ...option,
                             votedByUser: option.optionId === votedOptionId,
                         })),
@@ -643,6 +713,7 @@ app.get("/api/getStudyGroupDetails", (req, res) => {
                         group,
                         members: memberResults,
                         poll: enhancedPoll,
+                        previousPolls,
                         hasVoted: voteResults.length > 0,
                     });
                 });
@@ -725,6 +796,7 @@ app.post("/api/updatePoll", (req, res) => {
         return res.status(400).json({ error: "Missing fields for update" });
     }
 
+    // Step 1: Update poll question
     const updateQuestion = `UPDATE Polls SET question = ? WHERE pollId = ?`;
     connection.query(updateQuestion, [question, pollId], (err) => {
         if (err) {
@@ -732,38 +804,63 @@ app.post("/api/updatePoll", (req, res) => {
             return res.status(500).json({ error: err.message });
         }
 
-        const promises = options.map((opt) => {
-            if (opt.optionId) {
-                // Update existing option
-                return new Promise((resolve, reject) => {
-                    const updateSql = `UPDATE PollOptions SET optionText = ? WHERE optionId = ? AND pollId = ?`;
-                    connection.query(updateSql, [opt.text, opt.optionId, pollId], (err) => {
-                        if (err) reject(err);
-                        else resolve();
-                    });
-                });
-            } else {
-                // Insert new option
-                return new Promise((resolve, reject) => {
-                    const insertSql = `INSERT INTO PollOptions (pollId, optionText, votes) VALUES (?, ?, 0)`;
-                    connection.query(insertSql, [pollId, opt.text], (err) => {
-                        if (err) reject(err);
-                        else resolve();
-                    });
-                });
+        // Step 2: Get all current optionIds from DB
+        const existingOptionIdsQuery = `SELECT optionId FROM PollOptions WHERE pollId = ?`;
+        connection.query(existingOptionIdsQuery, [pollId], (optErr, optRows) => {
+            if (optErr) {
+                return res.status(500).json({ error: "Failed to get existing options" });
             }
-        });
 
-        Promise.all(promises)
-            .then(() => {
-                res.json({ success: true });
-                connection.end();
-            })
-            .catch((e) => {
-                console.error("Error updating/inserting options:", e.message);
-                res.status(500).json({ error: "Failed to update options" });
-                connection.end();
+            const existingOptionIds = optRows.map((o) => o.optionId);
+            const incomingOptionIds = options.filter((o) => o.optionId).map((o) => o.optionId);
+
+            // Step 3: Determine which options were deleted
+            const optionsToDelete = existingOptionIds.filter((id) => !incomingOptionIds.includes(id));
+
+            // Step 4: Delete removed options
+            const deleteOptions =
+                optionsToDelete.length > 0
+                    ? new Promise((resolve, reject) => {
+                          const deleteSql = `DELETE FROM PollOptions WHERE optionId IN (?) AND pollId = ?`;
+                          connection.query(deleteSql, [optionsToDelete, pollId], (delErr) => {
+                              if (delErr) reject(delErr);
+                              else resolve();
+                          });
+                      })
+                    : Promise.resolve();
+
+            // Step 5: Update existing & insert new options
+            const updateOrInsertOptions = options.map((opt) => {
+                if (opt.optionId) {
+                    return new Promise((resolve, reject) => {
+                        const updateSql = `UPDATE PollOptions SET optionText = ? WHERE optionId = ? AND pollId = ?`;
+                        connection.query(updateSql, [opt.text, opt.optionId, pollId], (err) => {
+                            if (err) reject(err);
+                            else resolve();
+                        });
+                    });
+                } else {
+                    return new Promise((resolve, reject) => {
+                        const insertSql = `INSERT INTO PollOptions (pollId, optionText, votes) VALUES (?, ?, 0)`;
+                        connection.query(insertSql, [pollId, opt.text], (err) => {
+                            if (err) reject(err);
+                            else resolve();
+                        });
+                    });
+                }
             });
+
+            Promise.all([deleteOptions, ...updateOrInsertOptions])
+                .then(() => {
+                    connection.end();
+                    res.json({ success: true });
+                })
+                .catch((e) => {
+                    console.error("Error updating/inserting/deleting options:", e.message);
+                    connection.end();
+                    res.status(500).json({ error: "Failed to update poll" });
+                });
+        });
     });
 });
 
@@ -784,6 +881,150 @@ app.post("/api/closePoll", (req, res) => {
             return res.status(500).json({ error: err.message });
         }
         res.json({ success: true });
+    });
+});
+
+app.post("/api/revote", (req, res) => {
+    const connection = mysql.createConnection(config);
+    const { optionId, username } = req.body;
+
+    if (!optionId || !username) {
+        return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    // Step 1: Get pollId and current option's poll status
+    const getPollDetails = `
+    SELECT po.pollId, p.status
+    FROM PollOptions po
+    JOIN Polls p ON po.pollId = p.pollId
+    WHERE po.optionId = ?
+  `;
+
+    connection.query(getPollDetails, [optionId], (err, pollResults) => {
+        if (err || pollResults.length === 0) {
+            console.error("Error fetching poll info:", err?.message);
+            connection.end();
+            return res.status(500).json({ error: "Poll lookup failed" });
+        }
+
+        const { pollId, status } = pollResults[0];
+
+        if (status !== "active") {
+            connection.end();
+            return res.status(403).json({ error: "Poll is closed. Cannot revote." });
+        }
+
+        // Step 2: Check if the user has already voted
+        const getUserVote = `SELECT optionId FROM PollVotes WHERE pollId = ? AND username = ?`;
+        connection.query(getUserVote, [pollId, username], (voteErr, voteRes) => {
+            if (voteErr) {
+                console.error("Error checking existing vote:", voteErr.message);
+                connection.end();
+                return res.status(500).json({ error: "Vote check failed" });
+            }
+
+            const hasVoted = voteRes.length > 0;
+            const prevOptionId = voteRes[0]?.optionId;
+
+            // Step 3: Handle vote changes
+            const updateVote = () => {
+                // Decrease vote count of previous option
+                const decrementPrev = `UPDATE PollOptions SET votes = votes - 1 WHERE optionId = ?`;
+                // Increase vote count of new option
+                const incrementNew = `UPDATE PollOptions SET votes = votes + 1 WHERE optionId = ?`;
+                // Update PollVotes
+                const updateVoteRecord = `UPDATE PollVotes SET optionId = ?, votedAt = NOW() WHERE pollId = ? AND username = ?`;
+
+                connection.query(decrementPrev, [prevOptionId], (decErr) => {
+                    if (decErr) {
+                        console.error("Failed to decrement previous vote:", decErr.message);
+                        connection.end();
+                        return res.status(500).json({ error: "Failed to update previous vote" });
+                    }
+
+                    connection.query(incrementNew, [optionId], (incErr) => {
+                        if (incErr) {
+                            console.error("Failed to increment new vote:", incErr.message);
+                            connection.end();
+                            return res.status(500).json({ error: "Failed to update new vote" });
+                        }
+
+                        connection.query(updateVoteRecord, [optionId, pollId, username], (upErr) => {
+                            connection.end();
+                            if (upErr) {
+                                console.error("Failed to update vote record:", upErr.message);
+                                return res.status(500).json({ error: "Failed to update vote" });
+                            }
+
+                            res.json({ success: true });
+                        });
+                    });
+                });
+            };
+
+            // Step 4: If not voted, treat it like a regular vote
+            if (!hasVoted) {
+                const incrementVote = `UPDATE PollOptions SET votes = votes + 1 WHERE optionId = ?`;
+                const insertVote = `INSERT INTO PollVotes (pollId, username, optionId, votedAt) VALUES (?, ?, ?, NOW())`;
+
+                connection.query(incrementVote, [optionId], (incErr) => {
+                    if (incErr) {
+                        console.error("Failed to increment vote:", incErr.message);
+                        connection.end();
+                        return res.status(500).json({ error: "Failed to vote" });
+                    }
+
+                    connection.query(insertVote, [pollId, username, optionId], (insErr) => {
+                        connection.end();
+                        if (insErr) {
+                            console.error("Failed to insert vote:", insErr.message);
+                            return res.status(500).json({ error: "Failed to track vote" });
+                        }
+
+                        res.json({ success: true });
+                    });
+                });
+            } else if (prevOptionId === optionId) {
+                connection.end();
+                return res.status(200).json({ success: true, message: "Already voted for this option" });
+            } else {
+                updateVote();
+            }
+        });
+    });
+});
+
+app.delete("/api/deletePoll/:pollId", (req, res) => {
+    const { pollId } = req.params;
+    const connection = mysql.createConnection(config);
+
+    // First delete votes
+    const deleteVotes = "DELETE FROM PollVotes WHERE pollId = ?";
+    connection.query(deleteVotes, [pollId], (err) => {
+        if (err) {
+            console.error("Failed to delete votes:", err);
+            return res.status(500).json({ error: "Failed to delete poll votes" });
+        }
+
+        // Then delete poll options
+        const deleteOptions = "DELETE FROM PollOptions WHERE pollId = ?";
+        connection.query(deleteOptions, [pollId], (err) => {
+            if (err) {
+                console.error("Failed to delete options:", err);
+                return res.status(500).json({ error: "Failed to delete poll options" });
+            }
+
+            // Then delete the poll
+            const deletePoll = "DELETE FROM Polls WHERE pollId = ?";
+            connection.query(deletePoll, [pollId], (err, result) => {
+                connection.end();
+                if (err) {
+                    console.error("Failed to delete poll:", err);
+                    return res.status(500).json({ error: "Failed to delete poll" });
+                }
+                res.status(200).json({ success: true });
+            });
+        });
     });
 });
 
