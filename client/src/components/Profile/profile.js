@@ -98,12 +98,14 @@ const Profile = () => {
           <Typography variant="h6">Username: {userData?.username || "N/A"}</Typography>
           <Typography variant="h6">Email: {user.email}</Typography>
         </Box>
-        <Button variant="contained" color="primary" onClick={handleLogout}>
-          Log Out
-        </Button>
-        <Button variant="contained" color="primary" onClick={handleDeleteAccount}>
-          Delete Account
-        </Button>
+        <Box display="flex" flexDirection="column" gap={1}>
+          <Button variant="contained" color="primary" onClick={handleLogout}>
+            Log Out
+          </Button>
+          <Button variant="contained" color="error" onClick={handleDeleteAccount}>
+            Delete Account
+          </Button>
+        </Box>
       </Paper>
     </Container>
   );
