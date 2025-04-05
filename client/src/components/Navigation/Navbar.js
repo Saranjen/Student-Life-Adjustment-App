@@ -294,7 +294,6 @@ const Navbar = () => {
                 </Button>
                 <Button
                   onClick={() => setForgotPasswordOpen(true)}
-                  data-cy="submit-btn"
                   color="primary"
                 >
                   Forgot Password?

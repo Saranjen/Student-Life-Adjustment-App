@@ -30,13 +30,14 @@ const StudyGroupFilter = ({
             label="Filter by Subject, Building Code, or Group Title"
             variant="outlined"
             value={filter}
+            data-testid="filter-input"
             onChange={e => setFilter(e.target.value)}
             fullWidth
           />
         </Grid>
 
         <Grid item xs={12} sm={6} md={2}>
-          <FormControl fullWidth>
+          <FormControl fullWidth data-testid="group-type-filter">
             <InputLabel>Group Type</InputLabel>
             <Select
               value={typeFilter}
@@ -56,6 +57,7 @@ const StudyGroupFilter = ({
             color="secondary"
             onClick={() => setOnlyAvailable(prev => !prev)}
             fullWidth
+            data-testid="only-available-toggle"
             sx={{height: '100%'}}
           >
             {onlyAvailable ? 'Show All Groups' : 'Only Available'}
@@ -64,7 +66,7 @@ const StudyGroupFilter = ({
 
         <Grid item xs={12} sm={6} md={3}>
           <Grid container spacing={1}>
-            <Grid item xs={8}>
+            <Grid item xs={8} data-testid="date-filter">
               <DatePicker
                 label="Filter by Date"
                 value={selectedDate}
