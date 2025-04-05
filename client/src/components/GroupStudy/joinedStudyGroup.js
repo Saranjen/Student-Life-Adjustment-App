@@ -160,9 +160,36 @@ const JoinedStudyGroup = () => {
     setRatingModal({open: false, group: null});
   };
 
-  const handleSubmitRating = () => {
-    console.log('Rating submitted:', rating, feedback);
-    handleCloseRating();
+  const handleSubmitRating = async () => {
+    if (!rating || rating < 1 || rating > 5) {
+      alert('Please enter a rating between 1 and 5');
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/submitRating', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          groupId: ratingModal.group.groupId,
+          ratedBy: username,
+          ownerUsername: ratingModal.group.createdBy,
+          ratingValue: parseInt(rating),
+          feedback,
+        }),
+      });
+
+      if (!res.ok) throw new Error('Failed to submit rating');
+
+      // ✅ Update the group in modal to reflect hasRated
+      setRatingModal(prev => ({
+        ...prev,
+        group: {...prev.group, hasRated: true},
+      }));
+    } catch (err) {
+      console.error('Error submitting rating:', err);
+      alert('Failed to submit rating');
+    }
   };
 
   return (
@@ -363,32 +390,43 @@ const JoinedStudyGroup = () => {
           <Typography variant="h6" mb={2}>
             Rate the Session
           </Typography>
-          <TextField
-            label="Rating (1-5)"
-            type="number"
-            value={rating}
-            onChange={e => setRating(e.target.value)}
-            fullWidth
-            inputProps={{min: 1, max: 5}}
-            margin="normal"
-          />
-          <TextField
-            label="Feedback"
-            multiline
-            rows={4}
-            value={feedback}
-            onChange={e => setFeedback(e.target.value)}
-            fullWidth
-            margin="normal"
-          />
-          <StyledButton
-            variant="contained"
-            color="primary"
-            fullWidth
-            onClick={handleSubmitRating}
-          >
-            Submit Rating
-          </StyledButton>
+
+          {ratingModal.group?.hasRated ? (
+            <Typography color="success.main" mt={2}>
+              ✅ You have already submitted a rating for this session.
+            </Typography>
+          ) : (
+            <>
+              <TextField
+                label="Rating (1-5)"
+                type="number"
+                value={rating}
+                onChange={e => setRating(e.target.value)}
+                fullWidth
+                inputProps={{min: 1, max: 5}}
+                margin="normal"
+              />
+              <TextField
+                label="Feedback"
+                multiline
+                rows={4}
+                value={feedback}
+                onChange={e => setFeedback(e.target.value)}
+                fullWidth
+                margin="normal"
+              />
+              <StyledButton
+                variant="contained"
+                color={ratingModal.group?.hasRated ? 'success' : 'primary'}
+                fullWidth
+                onClick={() => handleOpenRating(ratingModal.group)}
+                sx={{mt: 2}}
+                disabled={ratingModal.group?.hasRated}
+              >
+                {ratingModal.group?.hasRated ? 'Rated' : 'Rate Session'}
+              </StyledButton>
+            </>
+          )}
         </Box>
       </Modal>
     </Box>

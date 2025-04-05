@@ -581,15 +581,23 @@ app.get("/api/getJoinedStudyGroups", (req, res) => {
     const connection = mysql.createConnection(config);
 
     let sql = `
-      SELECT sg.*, 
+      SELECT 
+        sg.*, 
         (SELECT COUNT(*) FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId) AS joinedMembers,
-        IF(sg.endTime = '00:00:00', TIMESTAMP(DATE_ADD(sg.date, INTERVAL 1 DAY), sg.endTime), TIMESTAMP(sg.date, sg.endTime)) AS endDateTime
+        EXISTS (
+          SELECT 1 FROM StudyGroupRatings r
+          WHERE r.groupId = sg.groupId AND r.ratedBy = ?
+        ) AS hasRated,
+        IF(sg.endTime = '00:00:00', 
+          TIMESTAMP(DATE_ADD(sg.date, INTERVAL 1 DAY), sg.endTime), 
+          TIMESTAMP(sg.date, sg.endTime)
+        ) AS endDateTime
       FROM StudyGroups sg
       INNER JOIN StudyGroupMembers sgm ON sg.groupId = sgm.groupId
       WHERE sgm.username = ?
-      AND sg.groupId NOT IN (
-        SELECT groupId FROM HiddenStudyGroups WHERE username = ?
-      )      
+        AND sg.groupId NOT IN (
+          SELECT groupId FROM HiddenStudyGroups WHERE username = ?
+        )
     `;
 
     if (filter === "upcoming") {
@@ -600,13 +608,44 @@ app.get("/api/getJoinedStudyGroups", (req, res) => {
 
     sql += " ORDER BY sg.date ASC, sg.startTime ASC";
 
-    connection.query(sql, [username, username], (err, results) => {
+    // ❗ Use the username three times now: for hasRated, main WHERE, and HiddenStudyGroups
+    connection.query(sql, [username, username, username], (err, results) => {
         if (err) {
             console.error("Error fetching joined groups:", err.message);
             return res.status(500).json({ error: err.message });
         }
         res.json(results);
         connection.end();
+    });
+});
+
+app.post("/api/submitRating", (req, res) => {
+    const connection = mysql.createConnection(config);
+    const { groupId, ratedBy, ownerUsername, ratingValue, feedback } = req.body;
+
+    if (!groupId || !ratedBy || !ownerUsername || !ratingValue) {
+        return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    const sql = `
+        INSERT INTO StudyGroupRatings 
+        (groupId, ratedBy, ownerUsername, ratingValue, feedback)
+        VALUES (?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE 
+            ratingValue = VALUES(ratingValue),
+            feedback = VALUES(feedback),
+            ratedAt = NOW()
+    `;
+
+    const data = [groupId, ratedBy, ownerUsername, ratingValue, feedback];
+
+    connection.query(sql, data, (err, result) => {
+        connection.end();
+        if (err) {
+            console.error("Failed to submit rating:", err.message);
+            return res.status(500).json({ error: err.message });
+        }
+        res.json({ success: true, message: "Rating submitted successfully" });
     });
 });
 
