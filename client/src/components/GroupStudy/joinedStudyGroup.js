@@ -114,6 +114,20 @@ const JoinedStudyGroup = () => {
     }
   };
 
+  const handleHideGroup = async groupId => {
+    try {
+      await fetch('/api/hideStudyGroup', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({username, groupId}),
+      });
+      fetchJoinedGroups(); // Refresh UI
+    } catch (err) {
+      console.error('Hide error:', err);
+      alert('Failed to hide the group');
+    }
+  };
+
   const filterGroups = groups =>
     groups.filter(group => {
       const searchTerm = filter.toLowerCase();
@@ -288,7 +302,7 @@ const JoinedStudyGroup = () => {
               <StyledCard>
                 <CardContent sx={{position: 'relative'}}>
                   <IconButton
-                    onClick={() => handleDeleteGroup(group.groupId)}
+                    onClick={() => handleHideGroup(group.groupId)}
                     sx={{
                       position: 'absolute',
                       top: 0,

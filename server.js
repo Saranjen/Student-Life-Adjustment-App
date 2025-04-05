@@ -552,6 +552,30 @@ app.delete("/api/deleteStudyGroup/:groupId", (req, res) => {
     });
 });
 
+app.post("/api/hideStudyGroup", (req, res) => {
+    const { username, groupId } = req.body;
+
+    if (!username || !groupId) {
+        return res.status(400).json({ error: "Missing username or groupId" });
+    }
+
+    const connection = mysql.createConnection(config);
+
+    const sql = `
+        INSERT IGNORE INTO HiddenStudyGroups (username, groupId)
+        VALUES (?, ?)
+    `;
+
+    connection.query(sql, [username, groupId], (err) => {
+        connection.end();
+        if (err) {
+            console.error("Error hiding group:", err.message);
+            return res.status(500).json({ error: "Failed to hide group" });
+        }
+        res.status(200).json({ message: "Group hidden successfully" });
+    });
+});
+
 app.get("/api/getJoinedStudyGroups", (req, res) => {
     const { username, filter } = req.query;
     const connection = mysql.createConnection(config);
@@ -563,6 +587,9 @@ app.get("/api/getJoinedStudyGroups", (req, res) => {
       FROM StudyGroups sg
       INNER JOIN StudyGroupMembers sgm ON sg.groupId = sgm.groupId
       WHERE sgm.username = ?
+      AND sg.groupId NOT IN (
+        SELECT groupId FROM HiddenStudyGroups WHERE username = ?
+      )      
     `;
 
     if (filter === "upcoming") {
@@ -573,7 +600,7 @@ app.get("/api/getJoinedStudyGroups", (req, res) => {
 
     sql += " ORDER BY sg.date ASC, sg.startTime ASC";
 
-    connection.query(sql, [username], (err, results) => {
+    connection.query(sql, [username, username], (err, results) => {
         if (err) {
             console.error("Error fetching joined groups:", err.message);
             return res.status(500).json({ error: err.message });

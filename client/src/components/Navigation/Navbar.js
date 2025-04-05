@@ -195,13 +195,6 @@ const Navbar = () => {
               </Button>
               <Button
                 color="inherit"
-                onClick={() => navigate('/communications')}
-                sx={{ml: 2}}
-              >
-                Communications
-              </Button>
-              <Button
-                color="inherit"
                 onClick={() => navigate('/group-study')}
                 sx={{ml: 2}}
               >
@@ -253,7 +246,9 @@ const Navbar = () => {
 
       {/* Modal */}
       <Dialog open={openModal} onClose={handleModalClose}>
-        <DialogTitle>{activeTab === 1 ? 'Sign Up for NavigateUW' : 'Log In to NavigateUW'}</DialogTitle>
+        <DialogTitle>
+          {activeTab === 1 ? 'Sign Up for NavigateUW' : 'Log In to NavigateUW'}
+        </DialogTitle>
         <DialogContent>
           <Box sx={{width: '500px'}}>
             <Tabs value={activeTab} onChange={handleTabChange} centered>
@@ -265,14 +260,14 @@ const Navbar = () => {
             {activeTab === 0 && (
               <Box>
                 <TextField
-                  sx = {{mt: 2}}
+                  sx={{mt: 2}}
                   label="Email Address"
                   type="email"
                   onChange={e => setEmail(e.target.value)}
                   fullWidth
                 />
                 <TextField
-                  sx = {{mt: 2}}
+                  sx={{mt: 2}}
                   label="Password"
                   type="password"
                   onChange={e => setPassword(e.target.value)}
@@ -304,7 +299,10 @@ const Navbar = () => {
                 >
                   Forgot Password?
                 </Button>
-                <ForgotPassWordModal open = {forgotPaswordOpen} onClose={() => setForgotPasswordOpen(false) } />
+                <ForgotPassWordModal
+                  open={forgotPaswordOpen}
+                  onClose={() => setForgotPasswordOpen(false)}
+                />
               </Box>
             )}
 
@@ -312,28 +310,28 @@ const Navbar = () => {
             {activeTab === 1 && (
               <Box>
                 <TextField
-                  sx = {{mt: 2}}
+                  sx={{mt: 2}}
                   label="Email Address"
                   type="email"
                   onChange={e => setEmail(e.target.value)}
                   fullWidth
                 />
                 <TextField
-                  sx = {{mt: 2}}
+                  sx={{mt: 2}}
                   label="First Name"
                   type="text"
                   onChange={e => setFirstName(e.target.value)}
                   fullWidth
                 />
                 <TextField
-                  sx = {{mt: 2}}
+                  sx={{mt: 2}}
                   label="Username"
                   type="text"
                   onChange={e => setUsername(e.target.value)}
                   fullWidth
                 />
                 <TextField
-                  sx = {{mt: 2}}
+                  sx={{mt: 2}}
                   label="Password"
                   type="password"
                   onChange={e => setPassword(e.target.value)}
