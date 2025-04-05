@@ -181,11 +181,17 @@ const JoinedStudyGroup = () => {
 
       if (!res.ok) throw new Error('Failed to submit rating');
 
-      // ✅ Update the group in modal to reflect hasRated
-      setRatingModal(prev => ({
-        ...prev,
-        group: {...prev.group, hasRated: true},
-      }));
+      // ✅ Update in pastGroups, not modal
+      setPastGroups(prev =>
+        prev.map(group =>
+          group.groupId === ratingModal.group.groupId
+            ? {...group, hasRated: true}
+            : group,
+        ),
+      );
+
+      // ✅ Close modal
+      handleCloseRating();
     } catch (err) {
       console.error('Error submitting rating:', err);
       alert('Failed to submit rating');
@@ -419,7 +425,7 @@ const JoinedStudyGroup = () => {
                 variant="contained"
                 color={ratingModal.group?.hasRated ? 'success' : 'primary'}
                 fullWidth
-                onClick={() => handleOpenRating(ratingModal.group)}
+                onClick={handleSubmitRating}
                 sx={{mt: 2}}
                 disabled={ratingModal.group?.hasRated}
               >
