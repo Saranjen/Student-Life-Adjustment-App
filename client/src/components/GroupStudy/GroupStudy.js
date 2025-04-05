@@ -229,7 +229,7 @@ const GroupStudy = () => {
                       fontSize="small"
                       sx={{verticalAlign: 'middle', mr: 0.5}}
                     />
-                    {group.buildingCode} {group.roomNumber}
+                    {group.buildingCode} - Room {group.roomNumber}
                   </Typography>
 
                   <Typography variant="body2">

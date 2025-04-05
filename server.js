@@ -596,7 +596,12 @@ app.get("/api/getJoinedStudyGroups", (req, res) => {
         EXISTS (
           SELECT 1 FROM StudyGroupRatings r
           WHERE r.groupId = sg.groupId AND r.ratedBy = ?
-        ) AS hasRated
+        ) AS hasRated,
+        (
+          SELECT AVG(ratingValue)
+          FROM StudyGroupRatings
+          WHERE ownerUsername = sg.createdBy
+        ) AS creatorAverageRating
       FROM StudyGroups sg
       INNER JOIN StudyGroupMembers sgm ON sg.groupId = sgm.groupId
       WHERE sgm.username = ?

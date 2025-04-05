@@ -17,6 +17,11 @@ import StudyGroupFilter from './StudyGroupFilter';
 import {Add, Delete, Edit} from '@mui/icons-material';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
+import PeopleIcon from '@mui/icons-material/People';
+import RoomIcon from '@mui/icons-material/Room';
+import EventIcon from '@mui/icons-material/Event';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import Divider from '@mui/material/Divider';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -220,10 +225,11 @@ const CreatedStudyGroups = () => {
         setSelectedDate={setSelectedDate}
       />
 
-      {/* Upcoming Created Groups */}
-      <Typography variant="h5" color="primary" mt={4} mb={2}>
-        Upcoming Study Groups
-      </Typography>
+      <Box textAlign="center">
+        <Typography variant="h5" color="primary" mt={4} mb={2}>
+          Upcoming Study Groups
+        </Typography>
+      </Box>
       <Grid container spacing={3} paddingX={2}>
         {applyFilters(upcomingGroups).length === 0 ? (
           <Typography variant="h6" align="center" width="100%" mt={2}>
@@ -234,22 +240,56 @@ const CreatedStudyGroups = () => {
             <Grid item xs={12} sm={6} md={4} key={group.groupId}>
               <StyledCard>
                 <CardContent>
-                  <Typography variant="h6">{group.title}</Typography>
-                  <Typography variant="subtitle1" color="textSecondary">
-                    {group.subject}
+                  <Typography variant="h6" gutterBottom>
+                    {group.title}
                   </Typography>
-                  <Typography>
-                    Members: {group.joinedMembers} / {group.members}
+
+                  <Divider sx={{my: 1}} />
+
+                  <Typography
+                    variant="body2"
+                    color="textSecondary"
+                    gutterBottom
+                  >
+                    Subject: <strong>{group.subject}</strong>
                   </Typography>
-                  <Typography>Type: {group.type}</Typography>
-                  <Typography>
-                    Room: {group.buildingCode} {group.roomNumber}
+
+                  <Typography variant="body2">
+                    <PeopleIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.joinedMembers} / {group.members} members
                   </Typography>
-                  <Typography>Date: {formatDate(group.date)}</Typography>
-                  <Typography>
-                    Time: {formatTime(group.startTime)} -{' '}
-                    {formatTime(group.endTime)}
+
+                  <Typography variant="body2">
+                    <RoomIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.buildingCode} - Room {group.roomNumber}
                   </Typography>
+
+                  <Typography variant="body2">
+                    <EventIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatDate(group.date)}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <AccessTimeIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatTime(group.startTime)} - {formatTime(group.endTime)}
+                  </Typography>
+
+                  <Typography variant="body2" gutterBottom>
+                    <strong>Group Type:</strong> {group.type}
+                  </Typography>
+                  <Divider sx={{my: 1}} />
                 </CardContent>
                 <CardActions>
                   <StyledButton
@@ -273,9 +313,11 @@ const CreatedStudyGroups = () => {
       </Grid>
 
       {/* Past Created Groups */}
-      <Typography variant="h5" color="primary" mt={5} mb={2}>
-        Past Study Groups
-      </Typography>
+      <Box textAlign="center">
+        <Typography variant="h5" color="primary" mt={5} mb={2}>
+          Past Study Groups
+        </Typography>
+      </Box>
       <Grid container spacing={3} paddingX={2}>
         {applyFilters(pastGroups).length === 0 ? (
           <Typography variant="h6" align="center" width="100%" mt={2}>
@@ -299,22 +341,57 @@ const CreatedStudyGroups = () => {
                     <CloseIcon />
                   </IconButton>
 
-                  <Typography variant="h6">{group.title}</Typography>
-                  <Typography variant="subtitle1" color="textSecondary">
-                    {group.subject}
+                  <Typography variant="h6" gutterBottom>
+                    {group.title}
                   </Typography>
-                  <Typography>
-                    Members: {group.joinedMembers} / {group.members}
+
+                  <Divider sx={{my: 1}} />
+
+                  <Typography
+                    variant="body2"
+                    color="textSecondary"
+                    gutterBottom
+                  >
+                    Subject: <strong>{group.subject}</strong>
                   </Typography>
-                  <Typography>Type: {group.type}</Typography>
-                  <Typography>
-                    Room: {group.buildingCode} {group.roomNumber}
+
+                  <Typography variant="body2">
+                    <PeopleIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.joinedMembers} / {group.members} members
                   </Typography>
-                  <Typography>Date: {formatDate(group.date)}</Typography>
-                  <Typography>
-                    Time: {formatTime(group.startTime)} -{' '}
-                    {formatTime(group.endTime)}
+
+                  <Typography variant="body2">
+                    <RoomIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.buildingCode} - Room {group.roomNumber}
                   </Typography>
+
+                  <Typography variant="body2">
+                    <EventIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatDate(group.date)}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <AccessTimeIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatTime(group.startTime)} - {formatTime(group.endTime)}
+                  </Typography>
+
+                  <Typography variant="body2" gutterBottom>
+                    <strong>Group Type:</strong> {group.type}
+                  </Typography>
+
+                  <Divider sx={{my: 1}} />
 
                   <StyledButton
                     variant="outlined"
