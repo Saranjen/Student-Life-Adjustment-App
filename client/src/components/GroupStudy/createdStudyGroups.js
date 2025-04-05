@@ -72,6 +72,11 @@ const CreatedStudyGroups = () => {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState(null);
   const navigate = useNavigate();
+  const [ratingsModal, setRatingsModal] = useState({
+    open: false,
+    groupId: null,
+  });
+  const [ratings, setRatings] = useState([]);
 
   const fetchCreatedGroups = async () => {
     try {
@@ -91,6 +96,19 @@ const CreatedStudyGroups = () => {
       setPastGroups(pastData);
     } catch (error) {
       console.error('Failed to fetch created study groups:', error);
+    }
+  };
+
+  const fetchRatings = async groupId => {
+    try {
+      const res = await fetch(`/api/getRatingsForGroup/${groupId}`);
+      const data = await res.json();
+      console.log('Ratings fetched:', data); // ✅ Debug
+      setRatings(Array.isArray(data) ? data : []);
+      setRatingsModal({open: true, groupId});
+    } catch (err) {
+      console.error('Error fetching ratings:', err);
+      alert('Failed to fetch ratings');
     }
   };
 
@@ -297,6 +315,16 @@ const CreatedStudyGroups = () => {
                     Time: {formatTime(group.startTime)} -{' '}
                     {formatTime(group.endTime)}
                   </Typography>
+
+                  <StyledButton
+                    variant="outlined"
+                    color="primary"
+                    fullWidth
+                    onClick={() => fetchRatings(group.groupId)}
+                    sx={{mt: 1}}
+                  >
+                    View Ratings
+                  </StyledButton>
                 </CardContent>
               </StyledCard>
             </Grid>
@@ -407,6 +435,55 @@ const CreatedStudyGroups = () => {
                 </StyledButton>
               </Grid>
             </Grid>
+          )}
+        </Box>
+      </Modal>
+
+      <Modal
+        open={ratingsModal.open}
+        onClose={() => setRatingsModal({open: false, groupId: null})}
+      >
+        <Box sx={{...modalStyle, width: 500}}>
+          <Typography variant="h6" gutterBottom>
+            Ratings for "
+            {pastGroups.find(g => g.groupId === ratingsModal.groupId)?.title ||
+              'This Group'}
+            "
+          </Typography>
+
+          {!Array.isArray(ratings) || ratings.length === 0 ? (
+            <Typography>No ratings submitted yet.</Typography>
+          ) : (
+            ratings.map((rating, index) => (
+              <Box
+                key={index}
+                sx={{mb: 2, p: 2, border: '1px solid #ccc', borderRadius: 1}}
+              >
+                <Typography>⭐ {rating.ratingValue} / 5</Typography>
+                <Typography color="textSecondary">
+                  By: {rating.ratedBy}
+                </Typography>
+                <Typography variant="body2" color="textSecondary" sx={{mb: 1}}>
+                  {rating.ratedAt
+                    ? new Intl.DateTimeFormat('en-US', {
+                        timeZone: 'America/New_York',
+                        weekday: 'short',
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        hour12: true,
+                      }).format(new Date(rating.ratedAt.replace(' ', 'T'))) +
+                      ' ET'
+                    : 'Unknown date'}
+                </Typography>
+
+                <Typography mt={1}>
+                  {rating.feedback || 'No feedback left.'}
+                </Typography>
+              </Box>
+            ))
           )}
         </Box>
       </Modal>

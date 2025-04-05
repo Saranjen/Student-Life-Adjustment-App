@@ -644,6 +644,27 @@ app.post("/api/submitRating", (req, res) => {
     });
 });
 
+app.get("/api/getRatingsForGroup/:groupId", (req, res) => {
+    const { groupId } = req.params;
+    const connection = mysql.createConnection(config);
+
+    const sql = `
+    SELECT ratedBy, ratingValue, feedback, ratedAt
+    FROM StudyGroupRatings
+    WHERE groupId = ?
+    ORDER BY ratedAt DESC;
+    `;
+
+    connection.query(sql, [groupId], (err, results) => {
+        if (err) {
+            console.error("Error fetching ratings:", err.message);
+            return res.status(500).json({ error: err.message });
+        }
+        res.json(results);
+        connection.end();
+    });
+});
+
 app.post("/api/leaveStudyGroup", (req, res) => {
     const { groupId, username } = req.body;
     const connection = mysql.createConnection(config);
