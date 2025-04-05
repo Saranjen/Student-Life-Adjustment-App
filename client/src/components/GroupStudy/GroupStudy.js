@@ -20,6 +20,12 @@ import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDateFns} from '@mui/x-date-pickers/AdapterDateFns';
 import StudyGroupFilter from './StudyGroupFilter';
+import {Divider} from '@mui/material';
+import PeopleIcon from '@mui/icons-material/People';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import EventIcon from '@mui/icons-material/Event';
+import RoomIcon from '@mui/icons-material/Room';
+import StarIcon from '@mui/icons-material/Star';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -196,24 +202,73 @@ const GroupStudy = () => {
             <Grid item xs={12} sm={6} md={4} key={group.groupId}>
               <StyledCard>
                 <CardContent>
-                  <Typography variant="h6">{group.title}</Typography>
-                  <Typography variant="subtitle1" color="textSecondary">
-                    {group.subject}
+                  <Typography variant="h6" gutterBottom>
+                    {group.title}
                   </Typography>
-                  <Typography>
-                    Members: {group.joinedMembers} / {group.members}
+
+                  <Divider sx={{my: 1}} />
+
+                  <Typography
+                    variant="body2"
+                    color="textSecondary"
+                    gutterBottom
+                  >
+                    Subject: <strong>{group.subject}</strong>
                   </Typography>
-                  <Typography>Type: {group.type}</Typography>
-                  <Typography>
-                    Room: {group.buildingCode} {group.roomNumber}
+
+                  <Typography variant="body2">
+                    <PeopleIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.joinedMembers} / {group.members} members
                   </Typography>
-                  <Typography>Date: {formatDate(group.date)}</Typography>
-                  <Typography>
-                    Time: {formatTime(group.startTime)} -{' '}
-                    {formatTime(group.endTime)}
+
+                  <Typography variant="body2">
+                    <RoomIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.buildingCode} {group.roomNumber}
                   </Typography>
-                  <Typography>Created By: {group.createdBy}</Typography>
+
+                  <Typography variant="body2">
+                    <EventIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatDate(group.date)}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <AccessTimeIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatTime(group.startTime)} - {formatTime(group.endTime)}
+                  </Typography>
+                  <Typography variant="body2" gutterBottom>
+                    <strong>Group Type:</strong> {group.type}
+                  </Typography>
+
+                  <Divider sx={{my: 1}} />
+
+                  <Typography variant="body2" gutterBottom>
+                    <strong>Created By:</strong> {group.createdBy}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <StarIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    <span>Avg Host Rating: </span>
+                    {group.creatorAverageRating
+                      ? `${group.creatorAverageRating.toFixed(2)} / 5`
+                      : 'N/A'}
+                  </Typography>
                 </CardContent>
+
                 <CardActions>
                   {isCreator ? (
                     <StyledButton size="small" color="primary" disabled>

@@ -449,6 +449,11 @@ const CreatedStudyGroups = () => {
             {pastGroups.find(g => g.groupId === ratingsModal.groupId)?.title ||
               'This Group'}
             "
+            {ratings.length > 0 &&
+              ` (Avg ⭐ ${(
+                ratings.reduce((sum, r) => sum + r.ratingValue, 0) /
+                ratings.length
+              ).toFixed(1)} / 5)`}
           </Typography>
 
           {!Array.isArray(ratings) || ratings.length === 0 ? (

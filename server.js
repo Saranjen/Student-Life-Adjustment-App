@@ -368,12 +368,21 @@ app.get("/api/getStudyGroupsWithMemberCounts", (req, res) => {
     const connection = mysql.createConnection(config);
 
     const sql = `
-      SELECT sg.*,
-             (SELECT COUNT(*) FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId) AS joinedMembers,
-             EXISTS (SELECT 1 FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId AND sgm.username = ?) AS alreadyJoined
-      FROM StudyGroups sg
-      WHERE sg.date >= CURDATE()
-      ORDER BY sg.date ASC
+    SELECT 
+      sg.*, 
+      (SELECT COUNT(*) FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId) AS joinedMembers,
+      EXISTS (
+        SELECT 1 FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId AND sgm.username = ?
+      ) AS alreadyJoined,
+      (
+        SELECT AVG(ratingValue)
+        FROM StudyGroupRatings
+        WHERE ownerUsername = sg.createdBy
+      ) AS creatorAverageRating
+    FROM StudyGroups sg
+    WHERE sg.date >= CURDATE()
+    ORDER BY sg.date ASC, sg.startTime ASC;
+  
     `;
 
     connection.query(sql, [username], (err, results) => {
