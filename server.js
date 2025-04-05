@@ -587,11 +587,7 @@ app.get("/api/getJoinedStudyGroups", (req, res) => {
         EXISTS (
           SELECT 1 FROM StudyGroupRatings r
           WHERE r.groupId = sg.groupId AND r.ratedBy = ?
-        ) AS hasRated,
-        IF(sg.endTime = '00:00:00', 
-          TIMESTAMP(DATE_ADD(sg.date, INTERVAL 1 DAY), sg.endTime), 
-          TIMESTAMP(sg.date, sg.endTime)
-        ) AS endDateTime
+        ) AS hasRated
       FROM StudyGroups sg
       INNER JOIN StudyGroupMembers sgm ON sg.groupId = sgm.groupId
       WHERE sgm.username = ?
@@ -601,14 +597,13 @@ app.get("/api/getJoinedStudyGroups", (req, res) => {
     `;
 
     if (filter === "upcoming") {
-        sql += ` AND IF(sg.endTime = '00:00:00', TIMESTAMP(DATE_ADD(sg.date, INTERVAL 1 DAY), sg.endTime), TIMESTAMP(sg.date, sg.endTime)) >= NOW()`;
+        sql += " AND sg.date >= CURDATE()";
     } else if (filter === "past") {
-        sql += ` AND IF(sg.endTime = '00:00:00', TIMESTAMP(DATE_ADD(sg.date, INTERVAL 1 DAY), sg.endTime), TIMESTAMP(sg.date, sg.endTime)) < NOW()`;
+        sql += " AND sg.date < CURDATE()";
     }
 
     sql += " ORDER BY sg.date ASC, sg.startTime ASC";
 
-    // ❗ Use the username three times now: for hasRated, main WHERE, and HiddenStudyGroups
     connection.query(sql, [username, username, username], (err, results) => {
         if (err) {
             console.error("Error fetching joined groups:", err.message);
