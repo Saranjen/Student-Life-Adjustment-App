@@ -14,6 +14,14 @@ import {styled} from '@mui/material/styles';
 import {useSelector} from 'react-redux';
 import {useNavigate} from 'react-router-dom';
 import StudyGroupFilter from './StudyGroupFilter';
+import {Add, Delete, Edit} from '@mui/icons-material';
+import IconButton from '@mui/material/IconButton';
+import CloseIcon from '@mui/icons-material/Close';
+import PeopleIcon from '@mui/icons-material/People';
+import RoomIcon from '@mui/icons-material/Room';
+import EventIcon from '@mui/icons-material/Event';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import Divider from '@mui/material/Divider';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -69,6 +77,11 @@ const CreatedStudyGroups = () => {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState(null);
   const navigate = useNavigate();
+  const [ratingsModal, setRatingsModal] = useState({
+    open: false,
+    groupId: null,
+  });
+  const [ratings, setRatings] = useState([]);
 
   const fetchCreatedGroups = async () => {
     try {
@@ -88,6 +101,19 @@ const CreatedStudyGroups = () => {
       setPastGroups(pastData);
     } catch (error) {
       console.error('Failed to fetch created study groups:', error);
+    }
+  };
+
+  const fetchRatings = async groupId => {
+    try {
+      const res = await fetch(`/api/getRatingsForGroup/${groupId}`);
+      const data = await res.json();
+      console.log('Ratings fetched:', data); // ✅ Debug
+      setRatings(Array.isArray(data) ? data : []);
+      setRatingsModal({open: true, groupId});
+    } catch (err) {
+      console.error('Error fetching ratings:', err);
+      alert('Failed to fetch ratings');
     }
   };
 
@@ -114,6 +140,19 @@ const CreatedStudyGroups = () => {
     } catch (error) {
       console.error('Error updating group:', error);
       alert('Failed to update study group');
+    }
+  };
+
+  const handleDeleteGroup = async groupId => {
+    try {
+      const res = await fetch(`/api/deleteStudyGroup/${groupId}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Failed to delete group');
+      fetchCreatedGroups(); // Refresh the list
+    } catch (err) {
+      console.error('Delete Error:', err);
+      alert('Failed to delete study group');
     }
   };
 
@@ -186,10 +225,11 @@ const CreatedStudyGroups = () => {
         setSelectedDate={setSelectedDate}
       />
 
-      {/* Upcoming Created Groups */}
-      <Typography variant="h5" color="primary" mt={4} mb={2}>
-        Upcoming Study Groups
-      </Typography>
+      <Box textAlign="center">
+        <Typography variant="h5" color="primary" mt={4} mb={2}>
+          Upcoming Study Groups
+        </Typography>
+      </Box>
       <Grid container spacing={3} paddingX={2}>
         {applyFilters(upcomingGroups).length === 0 ? (
           <Typography variant="h6" align="center" width="100%" mt={2}>
@@ -200,22 +240,56 @@ const CreatedStudyGroups = () => {
             <Grid item xs={12} sm={6} md={4} key={group.groupId}>
               <StyledCard>
                 <CardContent>
-                  <Typography variant="h6">{group.title}</Typography>
-                  <Typography variant="subtitle1" color="textSecondary">
-                    {group.subject}
+                  <Typography variant="h6" gutterBottom>
+                    {group.title}
                   </Typography>
-                  <Typography>
-                    Members: {group.joinedMembers} / {group.members}
+
+                  <Divider sx={{my: 1}} />
+
+                  <Typography
+                    variant="body2"
+                    color="textSecondary"
+                    gutterBottom
+                  >
+                    Subject: <strong>{group.subject}</strong>
                   </Typography>
-                  <Typography>Type: {group.type}</Typography>
-                  <Typography>
-                    Room: {group.buildingCode} {group.roomNumber}
+
+                  <Typography variant="body2">
+                    <PeopleIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.joinedMembers} / {group.members} members
                   </Typography>
-                  <Typography>Date: {formatDate(group.date)}</Typography>
-                  <Typography>
-                    Time: {formatTime(group.startTime)} -{' '}
-                    {formatTime(group.endTime)}
+
+                  <Typography variant="body2">
+                    <RoomIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.buildingCode} - Room {group.roomNumber}
                   </Typography>
+
+                  <Typography variant="body2">
+                    <EventIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatDate(group.date)}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <AccessTimeIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatTime(group.startTime)} - {formatTime(group.endTime)}
+                  </Typography>
+
+                  <Typography variant="body2" gutterBottom>
+                    <strong>Group Type:</strong> {group.type}
+                  </Typography>
+                  <Divider sx={{my: 1}} />
                 </CardContent>
                 <CardActions>
                   <StyledButton
@@ -239,9 +313,11 @@ const CreatedStudyGroups = () => {
       </Grid>
 
       {/* Past Created Groups */}
-      <Typography variant="h5" color="primary" mt={5} mb={2}>
-        Past Study Groups
-      </Typography>
+      <Box textAlign="center">
+        <Typography variant="h5" color="primary" mt={5} mb={2}>
+          Past Study Groups
+        </Typography>
+      </Box>
       <Grid container spacing={3} paddingX={2}>
         {applyFilters(pastGroups).length === 0 ? (
           <Typography variant="h6" align="center" width="100%" mt={2}>
@@ -251,23 +327,81 @@ const CreatedStudyGroups = () => {
           applyFilters(pastGroups).map(group => (
             <Grid item xs={12} sm={6} md={4} key={group.groupId}>
               <StyledCard>
-                <CardContent>
-                  <Typography variant="h6">{group.title}</Typography>
-                  <Typography variant="subtitle1" color="textSecondary">
-                    {group.subject}
+                <CardContent sx={{position: 'relative'}}>
+                  <IconButton
+                    onClick={() => handleDeleteGroup(group.groupId)}
+                    sx={{
+                      position: 'absolute',
+                      top: 0,
+                      right: 0,
+                      color: 'red',
+                    }}
+                    aria-label="delete"
+                  >
+                    <CloseIcon />
+                  </IconButton>
+
+                  <Typography variant="h6" gutterBottom>
+                    {group.title}
                   </Typography>
-                  <Typography>
-                    Members: {group.joinedMembers} / {group.members}
+
+                  <Divider sx={{my: 1}} />
+
+                  <Typography
+                    variant="body2"
+                    color="textSecondary"
+                    gutterBottom
+                  >
+                    Subject: <strong>{group.subject}</strong>
                   </Typography>
-                  <Typography>Type: {group.type}</Typography>
-                  <Typography>
-                    Room: {group.buildingCode} {group.roomNumber}
+
+                  <Typography variant="body2">
+                    <PeopleIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.joinedMembers} / {group.members} members
                   </Typography>
-                  <Typography>Date: {formatDate(group.date)}</Typography>
-                  <Typography>
-                    Time: {formatTime(group.startTime)} -{' '}
-                    {formatTime(group.endTime)}
+
+                  <Typography variant="body2">
+                    <RoomIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.buildingCode} - Room {group.roomNumber}
                   </Typography>
+
+                  <Typography variant="body2">
+                    <EventIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatDate(group.date)}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <AccessTimeIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatTime(group.startTime)} - {formatTime(group.endTime)}
+                  </Typography>
+
+                  <Typography variant="body2" gutterBottom>
+                    <strong>Group Type:</strong> {group.type}
+                  </Typography>
+
+                  <Divider sx={{my: 1}} />
+
+                  <StyledButton
+                    variant="outlined"
+                    color="primary"
+                    fullWidth
+                    onClick={() => fetchRatings(group.groupId)}
+                    sx={{mt: 1}}
+                  >
+                    View Ratings
+                  </StyledButton>
                 </CardContent>
               </StyledCard>
             </Grid>
@@ -378,6 +512,60 @@ const CreatedStudyGroups = () => {
                 </StyledButton>
               </Grid>
             </Grid>
+          )}
+        </Box>
+      </Modal>
+
+      <Modal
+        open={ratingsModal.open}
+        onClose={() => setRatingsModal({open: false, groupId: null})}
+      >
+        <Box sx={{...modalStyle, width: 500}}>
+          <Typography variant="h6" gutterBottom>
+            Ratings for "
+            {pastGroups.find(g => g.groupId === ratingsModal.groupId)?.title ||
+              'This Group'}
+            "
+            {ratings.length > 0 &&
+              ` (Avg ⭐ ${(
+                ratings.reduce((sum, r) => sum + r.ratingValue, 0) /
+                ratings.length
+              ).toFixed(1)} / 5)`}
+          </Typography>
+
+          {!Array.isArray(ratings) || ratings.length === 0 ? (
+            <Typography>No ratings submitted yet.</Typography>
+          ) : (
+            ratings.map((rating, index) => (
+              <Box
+                key={index}
+                sx={{mb: 2, p: 2, border: '1px solid #ccc', borderRadius: 1}}
+              >
+                <Typography>⭐ {rating.ratingValue} / 5</Typography>
+                <Typography color="textSecondary">
+                  By: {rating.ratedBy}
+                </Typography>
+                <Typography variant="body2" color="textSecondary" sx={{mb: 1}}>
+                  {rating.ratedAt
+                    ? new Intl.DateTimeFormat('en-US', {
+                        timeZone: 'America/New_York',
+                        weekday: 'short',
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        hour12: true,
+                      }).format(new Date(rating.ratedAt.replace(' ', 'T'))) +
+                      ' ET'
+                    : 'Unknown date'}
+                </Typography>
+
+                <Typography mt={1}>
+                  {rating.feedback || 'No feedback left.'}
+                </Typography>
+              </Box>
+            ))
           )}
         </Box>
       </Modal>

@@ -91,7 +91,7 @@ const Profile = () => {
 
   return (
     <Container>
-<<<<<<< HEAD
+<<<<<<<<< Temporary merge branch 1
       <ProfileDetails
         userData={userData}
         userEmail={user.email}
@@ -116,7 +116,7 @@ const Profile = () => {
           </Button>
         </Box>
       </Paper>
->>>>>>> ee6fc8e023ece3af6468cd074689bf66b6da756a
+>>>>>>>>> Temporary merge branch 2
     </Container>
   );
 };
