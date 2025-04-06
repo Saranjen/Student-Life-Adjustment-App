@@ -35,6 +35,8 @@ function CalendarExample() {
 
   const [open, setOpen] = useState(false);
   const userData = useSelector(state => state.user.userData);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState(null);
 
   useEffect(() => {
     if (userData?.username) {
@@ -127,20 +129,8 @@ function CalendarExample() {
   };
 
   const handleEventClick = info => {
-    if (window.confirm(`Delete event: "${info.event.title}" ?`)) {
-      fetch(`/api/deleteAddedItem/${info.event.id}`, {method: 'DELETE'})
-        .then(response =>
-          response.ok
-            ? response.json()
-            : Promise.reject('Failed to delete event'),
-        )
-        .then(() => {
-          setSubmissions(prev =>
-            prev.filter(item => item.itemId !== parseInt(info.event.id, 10)),
-          );
-        })
-        .catch(err => console.error('Error deleting event:', err));
-    }
+    setSelectedEvent(info.event);
+    setDeleteDialogOpen(true);
   };
 
   const calendarEvents = submissions
@@ -164,6 +154,47 @@ function CalendarExample() {
       <Button variant="contained" onClick={handleOpen} sx={{mb: 3}}>
         Add Items
       </Button>
+
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+      >
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Are you sure you want to delete{' '}
+            <strong>{selectedEvent?.title}</strong>?
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+          <Button
+            onClick={() => {
+              fetch(`/api/deleteAddedItem/${selectedEvent.id}`, {
+                method: 'DELETE',
+              })
+                .then(response => response.ok && response.json())
+                .then(() => {
+                  setSubmissions(prev =>
+                    prev.filter(
+                      item => item.itemId !== parseInt(selectedEvent.id),
+                    ),
+                  );
+                  setDeleteDialogOpen(false);
+                  setSelectedEvent(null);
+                })
+                .catch(err => {
+                  console.error('Error deleting event:', err);
+                  setDeleteDialogOpen(false);
+                });
+            }}
+            color="error"
+            variant="contained"
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={open} onClose={handleClose} fullWidth>
         <DialogTitle>Add Event</DialogTitle>
@@ -239,18 +270,6 @@ function CalendarExample() {
                   onChange={handleChange}
                   InputLabelProps={{shrink: true}}
                   required
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      name="recurring"
-                      checked={formData.recurring}
-                      onChange={handleChange}
-                    />
-                  }
-                  label="Recurring"
                 />
               </Grid>
             </Grid>

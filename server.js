@@ -6,6 +6,9 @@ import path from "path";
 import { fileURLToPath } from "url";
 import bodyParser from "body-parser";
 import cors from "cors";
+import { adminAuth } from './firebaseAdmin.js';
+import { getFirestore } from 'firebase-admin/firestore';
+
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -95,6 +98,99 @@ app.post("/api/getBuildingInfo", (req, res) => {
 
     connection.end();
 });
+
+// Middleware to verify Firebase token
+const verifyToken = async (req, res, next) => {
+    const token = req.headers.authorization?.split('Bearer ')[1];
+    if (!token) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+  
+    try {
+      const decodedToken = await adminAuth.verifyIdToken(token);
+      req.user = decodedToken;
+      next();
+    } catch (error) {
+      console.error('Error verifying token:', error);
+      res.status(401).json({ error: 'Unauthorized' });
+    }
+  };
+
+// Get comments for a building
+app.get('/api/getBuildingComments/:buildingAcronym', (req, res) => {
+    const { buildingAcronym } = req.params;
+    const connection = mysql.createConnection(config);
+  
+    const sql = `
+      SELECT 
+        c.commentId,
+        c.buildingAcronym,
+        c.userId,
+        c.username,
+        c.userDisplayName,
+        c.heading,
+        c.comment,
+        c.createdAt
+      FROM BuildingComments c
+      WHERE c.buildingAcronym = ?
+      ORDER BY c.createdAt DESC
+    `;
+  
+    connection.query(sql, [buildingAcronym], (error, results) => {
+      if (error) {
+        console.error('Error fetching comments:', error.message);
+        return res.status(500).send({ error: error.message });
+      }
+      res.send({ comments: results });
+      connection.end();
+    });
+  });
+  
+  // Add a new comment (protected route)
+  app.post('/api/addBuildingComment', verifyToken, async (req, res) => {
+    const { buildingAcronym, heading, comment } = req.body;
+    const { uid: userId, name, email } = req.user;
+    
+
+    try {
+        const db = getFirestore();
+        const userSnapshot = await db.collection('users').doc(userId).get();
+        const userData = userSnapshot.exists ? userSnapshot.data() : null;
+        
+        const username = userData?.username || email;
+        const userDisplayName = name || username;
+    
+
+    if (!buildingAcronym || !heading || !comment) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+  
+    const connection = mysql.createConnection(config);
+    const sql = `
+      INSERT INTO BuildingComments 
+        (buildingAcronym, userId, username, userDisplayName, heading, comment)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `;
+    const data = [buildingAcronym, userId, username, userDisplayName, heading, comment];
+  
+    connection.query(sql, data, (error, results) => {
+      if (error) {
+        console.error('Error adding comment:', error.message);
+        return res.status(500).json({ error: error.message });
+      }
+      res.status(201).json({ 
+        message: 'Comment added successfully',
+        commentId: results.insertId,
+        username,
+        userDisplayName
+      });
+      connection.end();
+    });
+    } catch {
+        console.error("Failed to retrieve user from Firestore:", err.message);
+        res.status(500).json({ error: "Failed to fetch user profile" });
+    }
+  });
 
 app.post("/api/getBuildingGeocodes", (req, res) => {
     let connection = mysql.createConnection(config);
@@ -368,12 +464,21 @@ app.get("/api/getStudyGroupsWithMemberCounts", (req, res) => {
     const connection = mysql.createConnection(config);
 
     const sql = `
-      SELECT sg.*,
-             (SELECT COUNT(*) FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId) AS joinedMembers,
-             EXISTS (SELECT 1 FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId AND sgm.username = ?) AS alreadyJoined
-      FROM StudyGroups sg
-      WHERE sg.date >= CURDATE()
-      ORDER BY sg.date ASC
+    SELECT 
+      sg.*, 
+      (SELECT COUNT(*) FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId) AS joinedMembers,
+      EXISTS (
+        SELECT 1 FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId AND sgm.username = ?
+      ) AS alreadyJoined,
+      (
+        SELECT AVG(ratingValue)
+        FROM StudyGroupRatings
+        WHERE ownerUsername = sg.createdBy
+      ) AS creatorAverageRating
+    FROM StudyGroups sg
+    WHERE sg.date >= CURDATE()
+    ORDER BY sg.date ASC, sg.startTime ASC;
+  
     `;
 
     connection.query(sql, [username], (err, results) => {
@@ -552,30 +657,117 @@ app.delete("/api/deleteStudyGroup/:groupId", (req, res) => {
     });
 });
 
+app.post("/api/hideStudyGroup", (req, res) => {
+    const { username, groupId } = req.body;
+
+    if (!username || !groupId) {
+        return res.status(400).json({ error: "Missing username or groupId" });
+    }
+
+    const connection = mysql.createConnection(config);
+
+    const sql = `
+        INSERT IGNORE INTO HiddenStudyGroups (username, groupId)
+        VALUES (?, ?)
+    `;
+
+    connection.query(sql, [username, groupId], (err) => {
+        connection.end();
+        if (err) {
+            console.error("Error hiding group:", err.message);
+            return res.status(500).json({ error: "Failed to hide group" });
+        }
+        res.status(200).json({ message: "Group hidden successfully" });
+    });
+});
+
 app.get("/api/getJoinedStudyGroups", (req, res) => {
     const { username, filter } = req.query;
     const connection = mysql.createConnection(config);
 
     let sql = `
-      SELECT sg.*, 
+      SELECT 
+        sg.*, 
         (SELECT COUNT(*) FROM StudyGroupMembers sgm WHERE sgm.groupId = sg.groupId) AS joinedMembers,
-        IF(sg.endTime = '00:00:00', TIMESTAMP(DATE_ADD(sg.date, INTERVAL 1 DAY), sg.endTime), TIMESTAMP(sg.date, sg.endTime)) AS endDateTime
+        EXISTS (
+          SELECT 1 FROM StudyGroupRatings r
+          WHERE r.groupId = sg.groupId AND r.ratedBy = ?
+        ) AS hasRated,
+        (
+          SELECT AVG(ratingValue)
+          FROM StudyGroupRatings
+          WHERE ownerUsername = sg.createdBy
+        ) AS creatorAverageRating
       FROM StudyGroups sg
       INNER JOIN StudyGroupMembers sgm ON sg.groupId = sgm.groupId
       WHERE sgm.username = ?
+        AND sg.groupId NOT IN (
+          SELECT groupId FROM HiddenStudyGroups WHERE username = ?
+        )
     `;
 
     if (filter === "upcoming") {
-        sql += ` AND IF(sg.endTime = '00:00:00', TIMESTAMP(DATE_ADD(sg.date, INTERVAL 1 DAY), sg.endTime), TIMESTAMP(sg.date, sg.endTime)) >= NOW()`;
+        sql += " AND sg.date >= CURDATE()";
     } else if (filter === "past") {
-        sql += ` AND IF(sg.endTime = '00:00:00', TIMESTAMP(DATE_ADD(sg.date, INTERVAL 1 DAY), sg.endTime), TIMESTAMP(sg.date, sg.endTime)) < NOW()`;
+        sql += " AND sg.date < CURDATE()";
     }
 
     sql += " ORDER BY sg.date ASC, sg.startTime ASC";
 
-    connection.query(sql, [username], (err, results) => {
+    connection.query(sql, [username, username, username], (err, results) => {
         if (err) {
             console.error("Error fetching joined groups:", err.message);
+            return res.status(500).json({ error: err.message });
+        }
+        res.json(results);
+        connection.end();
+    });
+});
+
+app.post("/api/submitRating", (req, res) => {
+    const connection = mysql.createConnection(config);
+    const { groupId, ratedBy, ownerUsername, ratingValue, feedback } = req.body;
+
+    if (!groupId || !ratedBy || !ownerUsername || !ratingValue) {
+        return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    const sql = `
+        INSERT INTO StudyGroupRatings 
+        (groupId, ratedBy, ownerUsername, ratingValue, feedback)
+        VALUES (?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE 
+            ratingValue = VALUES(ratingValue),
+            feedback = VALUES(feedback),
+            ratedAt = NOW()
+    `;
+
+    const data = [groupId, ratedBy, ownerUsername, ratingValue, feedback];
+
+    connection.query(sql, data, (err, result) => {
+        connection.end();
+        if (err) {
+            console.error("Failed to submit rating:", err.message);
+            return res.status(500).json({ error: err.message });
+        }
+        res.json({ success: true, message: "Rating submitted successfully" });
+    });
+});
+
+app.get("/api/getRatingsForGroup/:groupId", (req, res) => {
+    const { groupId } = req.params;
+    const connection = mysql.createConnection(config);
+
+    const sql = `
+    SELECT ratedBy, ratingValue, feedback, ratedAt
+    FROM StudyGroupRatings
+    WHERE groupId = ?
+    ORDER BY ratedAt DESC;
+    `;
+
+    connection.query(sql, [groupId], (err, results) => {
+        if (err) {
+            console.error("Error fetching ratings:", err.message);
             return res.status(500).json({ error: err.message });
         }
         res.json(results);

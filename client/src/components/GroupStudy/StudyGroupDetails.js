@@ -17,6 +17,14 @@ import {Add, Delete, Edit} from '@mui/icons-material';
 import {styled} from '@mui/material/styles';
 import {useParams, useNavigate} from 'react-router-dom';
 import {useSelector} from 'react-redux';
+import Paper from '@mui/material/Paper';
+import EventIcon from '@mui/icons-material/Event';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import RoomIcon from '@mui/icons-material/Room';
+import SubjectIcon from '@mui/icons-material/Subject';
+import PersonIcon from '@mui/icons-material/Person';
+import Divider from '@mui/material/Divider';
+import GroupIcon from '@mui/icons-material/Group';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -201,46 +209,74 @@ const StudyGroupDetails = () => {
         {group.title}
       </Typography>
 
-      <StyledCard>
-        <CardContent>
-          <Typography>
-            <strong>Subject:</strong> {group.subject}
-          </Typography>
-          <Typography>
-            <strong>Date:</strong> {formatDate(group.date)}
-          </Typography>
-          <Typography>
-            <strong>Time:</strong> {formatTime(group.startTime)} -{' '}
-            {formatTime(group.endTime)}
-          </Typography>
-          <Typography>
-            <strong>Room:</strong> {group.buildingCode} {group.roomNumber}
-          </Typography>
-          <Typography>
-            <strong>Type:</strong> {group.type}
-          </Typography>
-          <Typography>
-            <strong>Created By:</strong> {group.createdBy}
-          </Typography>
-        </CardContent>
-      </StyledCard>
+      <Paper elevation={3} sx={{p: 3, mb: 4}}>
+        <Typography variant="h5" gutterBottom color="primary">
+          Study Group Information
+        </Typography>
+        <Divider sx={{mb: 2}} />
 
-      <Typography variant="h5" mt={4} mb={2}>
+        <Grid container spacing={2}>
+          <Grid item xs={12} sm={6}>
+            <Typography>
+              <SubjectIcon
+                fontSize="small"
+                sx={{mr: 1, verticalAlign: 'middle'}}
+              />
+              <strong>Subject:</strong> {group.subject}
+            </Typography>
+            <Typography>
+              <EventIcon
+                fontSize="small"
+                sx={{mr: 1, verticalAlign: 'middle'}}
+              />
+              <strong>Date:</strong> {formatDate(group.date)}
+            </Typography>
+            <Typography>
+              <AccessTimeIcon
+                fontSize="small"
+                sx={{mr: 1, verticalAlign: 'middle'}}
+              />
+              <strong>Time:</strong> {formatTime(group.startTime)} -{' '}
+              {formatTime(group.endTime)}
+            </Typography>
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <Typography>
+              <RoomIcon
+                fontSize="small"
+                sx={{mr: 1, verticalAlign: 'middle'}}
+              />
+              <strong>Location:</strong> {group.buildingCode} {group.roomNumber}
+            </Typography>
+            <Typography>
+              <GroupIcon
+                fontSize="small"
+                sx={{mr: 1, verticalAlign: 'middle'}}
+              />
+              <strong>Group Type:</strong> {group.type}
+            </Typography>
+            <Typography>
+              <PersonIcon
+                fontSize="small"
+                sx={{mr: 1, verticalAlign: 'middle'}}
+              />
+              <strong>Created By:</strong> {group.createdBy}
+            </Typography>
+          </Grid>
+        </Grid>
+      </Paper>
+
+      <Typography variant="h5" mb={2}>
         Participants
       </Typography>
+
       <Grid container spacing={2}>
         {members.map((member, index) => (
           <Grid item xs={12} sm={6} md={4} key={index}>
-            <Card>
-              <CardContent>
-                <Typography>
-                  <strong>Name:</strong> {member.Name}
-                </Typography>
-                <Typography>
-                  <strong>Email:</strong> {member.Email}
-                </Typography>
-              </CardContent>
-            </Card>
+            <Paper elevation={2} sx={{p: 2}}>
+              <Typography fontWeight="bold">{member.Name}</Typography>
+              <Typography color="textSecondary">{member.Email}</Typography>
+            </Paper>
           </Grid>
         ))}
       </Grid>

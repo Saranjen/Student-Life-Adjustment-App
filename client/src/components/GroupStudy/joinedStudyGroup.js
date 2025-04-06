@@ -15,6 +15,12 @@ import {useNavigate} from 'react-router-dom';
 import StudyGroupFilter from './StudyGroupFilter';
 import {IconButton} from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
+import PeopleIcon from '@mui/icons-material/People';
+import RoomIcon from '@mui/icons-material/Room';
+import EventIcon from '@mui/icons-material/Event';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import StarIcon from '@mui/icons-material/Star';
+import Divider from '@mui/material/Divider';
 
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
@@ -114,6 +120,20 @@ const JoinedStudyGroup = () => {
     }
   };
 
+  const handleHideGroup = async groupId => {
+    try {
+      await fetch('/api/hideStudyGroup', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({username, groupId}),
+      });
+      fetchJoinedGroups(); // Refresh UI
+    } catch (err) {
+      console.error('Hide error:', err);
+      alert('Failed to hide the group');
+    }
+  };
+
   const filterGroups = groups =>
     groups.filter(group => {
       const searchTerm = filter.toLowerCase();
@@ -146,16 +166,51 @@ const JoinedStudyGroup = () => {
     setRatingModal({open: false, group: null});
   };
 
-  const handleSubmitRating = () => {
-    console.log('Rating submitted:', rating, feedback);
-    handleCloseRating();
+  const handleSubmitRating = async () => {
+    if (!rating || rating < 1 || rating > 5) {
+      alert('Please enter a rating between 1 and 5');
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/submitRating', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          groupId: ratingModal.group.groupId,
+          ratedBy: username,
+          ownerUsername: ratingModal.group.createdBy,
+          ratingValue: parseInt(rating),
+          feedback,
+        }),
+      });
+
+      if (!res.ok) throw new Error('Failed to submit rating');
+
+      // ✅ Update in pastGroups, not modal
+      setPastGroups(prev =>
+        prev.map(group =>
+          group.groupId === ratingModal.group.groupId
+            ? {...group, hasRated: true}
+            : group,
+        ),
+      );
+
+      // ✅ Close modal
+      handleCloseRating();
+    } catch (err) {
+      console.error('Error submitting rating:', err);
+      alert('Failed to submit rating');
+    }
   };
 
   return (
-    <Box textAlign="center" mt={0}>
-      <Typography variant="h4" color="primary" gutterBottom>
-        My Joined Study Groups
-      </Typography>
+    <Box mt={0}>
+      <Box textAlign="center">
+        <Typography variant="h4" color="primary" gutterBottom>
+          My Joined Study Groups
+        </Typography>
+      </Box>
 
       <Grid container spacing={3} paddingX={2} mb={2}>
         <Grid item xs={12} md={4}>
@@ -201,9 +256,12 @@ const JoinedStudyGroup = () => {
       />
 
       {/* Upcoming */}
-      <Typography variant="h5" mt={4} mb={2} color="primary">
-        Upcoming Study Groups
-      </Typography>
+      <Box textAlign="center">
+        <Typography variant="h5" mt={4} mb={2} color="primary">
+          Upcoming Study Groups
+        </Typography>
+      </Box>
+
       <Grid container spacing={3} justifyContent="center">
         {filterGroups(upcomingGroups).length === 0 ? (
           <Typography>No upcoming study groups.</Typography>
@@ -212,22 +270,72 @@ const JoinedStudyGroup = () => {
             <Grid item xs={12} sm={6} md={4} key={group.groupId}>
               <StyledCard>
                 <CardContent>
-                  <Typography variant="h6">{group.title}</Typography>
-                  <Typography color="textSecondary">{group.subject}</Typography>
-                  <Typography>
-                    Members: {group.joinedMembers} / {group.members}
+                  <Typography variant="h6" gutterBottom>
+                    {group.title}
                   </Typography>
-                  <Typography>Type: {group.type}</Typography>
-                  <Typography>
-                    Room: {group.buildingCode} {group.roomNumber}
-                  </Typography>
-                  <Typography>Date: {formatDate(group.date)}</Typography>
-                  <Typography>
-                    Time: {formatTime(group.startTime)} -{' '}
-                    {formatTime(group.endTime)}
-                  </Typography>
-                  <Typography>Created By: {group.createdBy}</Typography>
 
+                  <Divider sx={{my: 1}} />
+
+                  <Typography
+                    variant="body2"
+                    color="textSecondary"
+                    gutterBottom
+                  >
+                    Subject: <strong>{group.subject}</strong>
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <PeopleIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.joinedMembers} / {group.members} members
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <RoomIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.buildingCode} - Room {group.roomNumber}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <EventIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatDate(group.date)}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <AccessTimeIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatTime(group.startTime)} - {formatTime(group.endTime)}
+                  </Typography>
+
+                  <Typography variant="body2" gutterBottom>
+                    <strong>Group Type:</strong> {group.type}
+                  </Typography>
+
+                  <Divider sx={{my: 1}} />
+
+                  <Typography variant="body2" gutterBottom>
+                    <strong>Created By:</strong> {group.createdBy}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <StarIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    <span>Avg Host Rating: </span>
+                    {group.creatorAverageRating
+                      ? `${group.creatorAverageRating.toFixed(2)} / 5`
+                      : 'N/A'}
+                  </Typography>
                   <Grid container spacing={1} mt={2}>
                     {group.createdBy !== username ? (
                       <>
@@ -275,10 +383,11 @@ const JoinedStudyGroup = () => {
         )}
       </Grid>
 
-      {/* Past */}
-      <Typography variant="h5" mt={6} mb={2} color="primary">
-        Past Study Groups
-      </Typography>
+      <Box textAlign="center">
+        <Typography variant="h5" mt={6} mb={2} color="primary">
+          Past Study Groups
+        </Typography>
+      </Box>
       <Grid container spacing={3} justifyContent="center">
         {filterGroups(pastGroups).length === 0 ? (
           <Typography>No past study groups.</Typography>
@@ -288,7 +397,7 @@ const JoinedStudyGroup = () => {
               <StyledCard>
                 <CardContent sx={{position: 'relative'}}>
                   <IconButton
-                    onClick={() => handleDeleteGroup(group.groupId)}
+                    onClick={() => handleHideGroup(group.groupId)}
                     sx={{
                       position: 'absolute',
                       top: 0,
@@ -300,21 +409,73 @@ const JoinedStudyGroup = () => {
                     <CloseIcon />
                   </IconButton>
 
-                  <Typography variant="h6">{group.title}</Typography>
-                  <Typography color="textSecondary">{group.subject}</Typography>
-                  <Typography>
-                    Members: {group.joinedMembers} / {group.members}
+                  <Typography variant="h6" gutterBottom>
+                    {group.title}
                   </Typography>
-                  <Typography>Type: {group.type}</Typography>
-                  <Typography>
-                    Room: {group.buildingCode} {group.roomNumber}
+
+                  <Divider sx={{my: 1}} />
+
+                  <Typography
+                    variant="body2"
+                    color="textSecondary"
+                    gutterBottom
+                  >
+                    Subject: <strong>{group.subject}</strong>
                   </Typography>
-                  <Typography>Date: {formatDate(group.date)}</Typography>
-                  <Typography>
-                    Time: {formatTime(group.startTime)} -{' '}
-                    {formatTime(group.endTime)}
+
+                  <Typography variant="body2">
+                    <PeopleIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.joinedMembers} / {group.members} members
                   </Typography>
-                  <Typography>Created By: {group.createdBy}</Typography>
+
+                  <Typography variant="body2">
+                    <RoomIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {group.buildingCode} - Room {group.roomNumber}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <EventIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatDate(group.date)}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <AccessTimeIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    {formatTime(group.startTime)} - {formatTime(group.endTime)}
+                  </Typography>
+
+                  <Typography variant="body2" gutterBottom>
+                    <strong>Group Type:</strong> {group.type}
+                  </Typography>
+
+                  <Divider sx={{my: 1}} />
+
+                  <Typography variant="body2" gutterBottom>
+                    <strong>Created By:</strong> {group.createdBy}
+                  </Typography>
+
+                  <Typography variant="body2">
+                    <StarIcon
+                      fontSize="small"
+                      sx={{verticalAlign: 'middle', mr: 0.5}}
+                    />
+                    <span>Avg Host Rating: </span>
+                    {group.creatorAverageRating
+                      ? `${group.creatorAverageRating.toFixed(2)} / 5`
+                      : 'N/A'}
+                  </Typography>
+
                   <StyledButton
                     variant="contained"
                     color="primary"
@@ -349,32 +510,43 @@ const JoinedStudyGroup = () => {
           <Typography variant="h6" mb={2}>
             Rate the Session
           </Typography>
-          <TextField
-            label="Rating (1-5)"
-            type="number"
-            value={rating}
-            onChange={e => setRating(e.target.value)}
-            fullWidth
-            inputProps={{min: 1, max: 5}}
-            margin="normal"
-          />
-          <TextField
-            label="Feedback"
-            multiline
-            rows={4}
-            value={feedback}
-            onChange={e => setFeedback(e.target.value)}
-            fullWidth
-            margin="normal"
-          />
-          <StyledButton
-            variant="contained"
-            color="primary"
-            fullWidth
-            onClick={handleSubmitRating}
-          >
-            Submit Rating
-          </StyledButton>
+
+          {ratingModal.group?.hasRated ? (
+            <Typography color="success.main" mt={2}>
+              ✅ You have already submitted a rating for this session.
+            </Typography>
+          ) : (
+            <>
+              <TextField
+                label="Rating (1-5)"
+                type="number"
+                value={rating}
+                onChange={e => setRating(e.target.value)}
+                fullWidth
+                inputProps={{min: 1, max: 5}}
+                margin="normal"
+              />
+              <TextField
+                label="Feedback"
+                multiline
+                rows={4}
+                value={feedback}
+                onChange={e => setFeedback(e.target.value)}
+                fullWidth
+                margin="normal"
+              />
+              <StyledButton
+                variant="contained"
+                color={ratingModal.group?.hasRated ? 'success' : 'primary'}
+                fullWidth
+                onClick={handleSubmitRating}
+                sx={{mt: 2}}
+                disabled={ratingModal.group?.hasRated}
+              >
+                {ratingModal.group?.hasRated ? 'Rated' : 'Rate Session'}
+              </StyledButton>
+            </>
+          )}
         </Box>
       </Modal>
     </Box>
