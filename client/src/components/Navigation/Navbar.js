@@ -57,11 +57,14 @@ const Navbar = () => {
 
   const [forgotPaswordOpen, setForgotPasswordOpen] = useState(false);
 
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async currentUser => {
       setUserState(currentUser);
 
       if (currentUser) {
+        setIsLoggedIn(true);
         // Retrieve Firestore data
         const userRef = doc(db, 'users', currentUser.uid);
         const userSnap = await getDoc(userRef);
@@ -73,6 +76,7 @@ const Navbar = () => {
         }
       } else {
         // Clear user data in Redux
+        setIsLoggedIn(false);
         dispatch(clearUser());
       }
     });
@@ -217,16 +221,18 @@ const Navbar = () => {
             </Box>
 
             <Box sx={{display: 'flex', alignItems: 'center'}}>
-              <Button color="inherit" onClick={() => handleModalOpen('login')}>
-                Log In
-              </Button>
-              <Button
-                color="inherit"
-                onClick={() => handleModalOpen('signUp')}
-                sx={{ml: 2}}
-              >
-                Sign Up
-              </Button>
+              {!isLoggedIn ?  (
+                <>
+                <Button color="inherit" onClick={() => handleModalOpen('login')}>
+                  Log In
+                </Button>
+                <Button color="inherit" onClick={() => handleModalOpen('signUp')} sx={{ml: 2}}>
+                  Sign Up
+                </Button>
+              </>
+              ) : (
+                <Typography>You are already logged in</Typography>
+              )}
             </Box>
 
             <IconButton onClick={handleProfileClick}>

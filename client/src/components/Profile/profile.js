@@ -91,32 +91,12 @@ const Profile = () => {
 
   return (
     <Container>
-<<<<<<<<< Temporary merge branch 1
       <ProfileDetails
         userData={userData}
         userEmail={user.email}
         handleLogout={handleLogout}
         handleDeleteAccount={handleDeleteAccount}
       />       
-=======
-      
-      <Paper elevation={3} sx={{ padding: 3, marginTop: 5 }}>
-        <Typography variant="h4">Profile</Typography>
-        <Box mt={2} mb={3}>
-          <Typography variant="h6">Name: {userData?.firstName || "N/A"}</Typography>
-          <Typography variant="h6">Username: {userData?.username || "N/A"}</Typography>
-          <Typography variant="h6">Email: {user.email}</Typography>
-        </Box>
-        <Box display="flex" flexDirection="column" gap={1}>
-          <Button variant="contained" color="primary" onClick={handleLogout}>
-            Log Out
-          </Button>
-          <Button variant="contained" color="error" onClick={handleDeleteAccount}>
-            Delete Account
-          </Button>
-        </Box>
-      </Paper>
->>>>>>>>> Temporary merge branch 2
     </Container>
   );
 };
