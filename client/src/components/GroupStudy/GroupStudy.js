@@ -27,6 +27,8 @@ import EventIcon from '@mui/icons-material/Event';
 import RoomIcon from '@mui/icons-material/Room';
 import StarIcon from '@mui/icons-material/Star';
 
+import {formatDate, formatTime} from './utils/dateUtils';
+
 const StyledCard = styled(Card)(({theme}) => ({
   borderRadius: theme.shape.borderRadius,
   boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
@@ -49,21 +51,6 @@ const RedBox = styled('div')({
   textAlign: 'center',
   width: '100%',
 });
-
-const formatDate = dateStr =>
-  new Date(dateStr).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-
-const formatTime = timeStr => {
-  const [hours, minutes] = timeStr.split(':');
-  const date = new Date();
-  date.setHours(hours);
-  date.setMinutes(minutes);
-  return date.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
-};
 
 const GroupStudy = () => {
   const [studyGroups, setStudyGroups] = useState([]);
