@@ -78,8 +78,8 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
             commentId: data.commentId,
             buildingAcronym: selectedTag,
             userId: currentUser.uid,
-            username: currentUser.email,
-            userDisplayName: currentUser.displayName || currentUser.email,
+            username: data.username,
+            userDisplayName: data.userDisplayName,
             heading: newHeading,
             comment: newComment,
             createdAt: new Date().toISOString()

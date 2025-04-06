@@ -6,7 +6,9 @@ import path from "path";
 import { fileURLToPath } from "url";
 import bodyParser from "body-parser";
 import cors from "cors";
-import { auth } from './client/src/components/Firebase/firebase.js';  // Adjust path correctly
+import { adminAuth } from './firebaseAdmin.js';
+import { getFirestore } from 'firebase-admin/firestore';
+
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -105,7 +107,7 @@ const verifyToken = async (req, res, next) => {
     }
   
     try {
-      const decodedToken = await auth.verifyIdToken(token);
+      const decodedToken = await adminAuth.verifyIdToken(token);
       req.user = decodedToken;
       next();
     } catch (error) {
@@ -145,10 +147,20 @@ app.get('/api/getBuildingComments/:buildingAcronym', (req, res) => {
   });
   
   // Add a new comment (protected route)
-  app.post('/api/addBuildingComment', verifyToken, (req, res) => {
+  app.post('/api/addBuildingComment', verifyToken, async (req, res) => {
     const { buildingAcronym, heading, comment } = req.body;
-    const { uid: userId, name: userDisplayName, email: username } = req.user;
-  
+    const { uid: userId, name, email } = req.user;
+    
+
+    try {
+        const db = getFirestore();
+        const userSnapshot = await db.collection('users').doc(userId).get();
+        const userData = userSnapshot.exists ? userSnapshot.data() : null;
+        
+        const username = userData?.username || email;
+        const userDisplayName = name || username;
+    
+
     if (!buildingAcronym || !heading || !comment) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
@@ -168,10 +180,16 @@ app.get('/api/getBuildingComments/:buildingAcronym', (req, res) => {
       }
       res.status(201).json({ 
         message: 'Comment added successfully',
-        commentId: results.insertId
+        commentId: results.insertId,
+        username,
+        userDisplayName
       });
       connection.end();
     });
+    } catch {
+        console.error("Failed to retrieve user from Firestore:", err.message);
+        res.status(500).json({ error: "Failed to fetch user profile" });
+    }
   });
 
 app.post("/api/getBuildingGeocodes", (req, res) => {

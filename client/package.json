@@ -19,6 +19,7 @@
     "@reduxjs/toolkit": "^2.6.1",
     "date-fns": "^2.29.3",
     "firebase": "^11.4.0",
+    "firebase-admin": "^13.2.0",
     "install": "^0.13.0",
     "leaflet": "^1.9.4",
     "mathjs": "^11.8.0",
