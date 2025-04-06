@@ -1,13 +1,12 @@
-// firebaseAdmin.js
-import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import serviceAccount from './serviceAccountKey.json' assert { type: 'json' };
+const { initializeApp, cert } = await import("firebase-admin/app");
+const { getAuth } = await import("firebase-admin/auth");
 
-// Use default credentials if running on Firebase Hosting or Google Cloud
-// If running locally, use a service account instead:
+const { default: serviceAccount } = await import("./serviceAccountKey.json", {
+    assert: { type: "json" },
+});
+
 initializeApp({
-    credential: cert(serviceAccount),  // OR if needed:
-  // credential: cert('./path-to-service-account.json'),
+    credential: cert(serviceAccount),
 });
 
 const adminAuth = getAuth();
