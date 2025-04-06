@@ -6,6 +6,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import bodyParser from "body-parser";
 import cors from "cors";
+import { auth } from './client/src/components/Firebase/firebase.js';  // Adjust path correctly
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -95,6 +96,83 @@ app.post("/api/getBuildingInfo", (req, res) => {
 
     connection.end();
 });
+
+// Middleware to verify Firebase token
+const verifyToken = async (req, res, next) => {
+    const token = req.headers.authorization?.split('Bearer ')[1];
+    if (!token) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+  
+    try {
+      const decodedToken = await auth.verifyIdToken(token);
+      req.user = decodedToken;
+      next();
+    } catch (error) {
+      console.error('Error verifying token:', error);
+      res.status(401).json({ error: 'Unauthorized' });
+    }
+  };
+
+// Get comments for a building
+app.get('/api/getBuildingComments/:buildingAcronym', (req, res) => {
+    const { buildingAcronym } = req.params;
+    const connection = mysql.createConnection(config);
+  
+    const sql = `
+      SELECT 
+        c.commentId,
+        c.buildingAcronym,
+        c.userId,
+        c.username,
+        c.userDisplayName,
+        c.heading,
+        c.comment,
+        c.createdAt
+      FROM BuildingComments c
+      WHERE c.buildingAcronym = ?
+      ORDER BY c.createdAt DESC
+    `;
+  
+    connection.query(sql, [buildingAcronym], (error, results) => {
+      if (error) {
+        console.error('Error fetching comments:', error.message);
+        return res.status(500).send({ error: error.message });
+      }
+      res.send({ comments: results });
+      connection.end();
+    });
+  });
+  
+  // Add a new comment (protected route)
+  app.post('/api/addBuildingComment', verifyToken, (req, res) => {
+    const { buildingAcronym, heading, comment } = req.body;
+    const { uid: userId, name: userDisplayName, email: username } = req.user;
+  
+    if (!buildingAcronym || !heading || !comment) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+  
+    const connection = mysql.createConnection(config);
+    const sql = `
+      INSERT INTO BuildingComments 
+        (buildingAcronym, userId, username, userDisplayName, heading, comment)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `;
+    const data = [buildingAcronym, userId, username, userDisplayName, heading, comment];
+  
+    connection.query(sql, data, (error, results) => {
+      if (error) {
+        console.error('Error adding comment:', error.message);
+        return res.status(500).json({ error: error.message });
+      }
+      res.status(201).json({ 
+        message: 'Comment added successfully',
+        commentId: results.insertId
+      });
+      connection.end();
+    });
+  });
 
 app.post("/api/getBuildingGeocodes", (req, res) => {
     let connection = mysql.createConnection(config);
