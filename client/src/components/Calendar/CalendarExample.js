@@ -149,6 +149,17 @@ function CalendarExample() {
       allDay: false,
     }));
 
+
+  if (!userData) {
+    return (
+      <div>
+        <Typography variant="h4">
+          Log in an account to create/modify your schedule.
+        </Typography>
+      </div>
+    )}
+
+
   return (
     <Box sx={{p: 3}}>
       <Button variant="contained" onClick={handleOpen} sx={{mb: 3}}>

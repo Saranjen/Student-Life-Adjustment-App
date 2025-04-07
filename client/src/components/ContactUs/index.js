@@ -114,7 +114,13 @@ function ContactUs() {
             sx={{mb: 3}}
           />
 
-          <Button type="submit" variant="contained" color="primary" fullWidth>
+          {!userData && (
+            <Typography color="error" sx={{ paddingBottom: '16px'}}>
+              You must log in before subitting feedback
+            </Typography>
+          )}
+
+          <Button type="submit" variant="contained" color="primary" fullWidth disabled={!userData}>
             Submit
           </Button>
         </form>
