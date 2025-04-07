@@ -1,5 +1,25 @@
 import React, { useState, useEffect } from "react";
-import { Grid, Paper, Typography, TextField, Button, MenuItem, Select, InputLabel, FormControl } from "@mui/material";
+import {
+  Grid,
+  Paper,
+  Typography,
+  TextField,
+  Button,
+  MenuItem,
+  Select,
+  InputLabel,
+  FormControl,
+  IconButton,
+  CircularProgress,
+  Snackbar,
+  Alert,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle
+} from "@mui/material";
+import { Edit, Delete } from "@mui/icons-material";
 import { withFirebase } from '../Firebase/context';
 import { getAuth } from 'firebase/auth';
 
@@ -7,8 +27,7 @@ const buildingData = {
   PAC: { acronym: "PAC", name: "Physical Activities Complex" },
   MC: { acronym: "MC", name: "Mathematics and Computer" },
   SCH: { acronym: "SCH", name: "South Campus Hall" },
-  HH: { acronym: "HH", name: "Hagey Hall"},
-  // Add all other building data here...
+  HH: { acronym: "HH", name: "Hagey Hall" },
 };
 
 const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
@@ -19,39 +38,73 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
   const [filterTag, setFilterTag] = useState("");
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editHeading, setEditHeading] = useState("");
+  const [editComment, setEditComment] = useState("");
+  const [isFetching, setIsFetching] = useState(false);
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: "",
+    severity: "success"
+  });
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [commentToDelete, setCommentToDelete] = useState(null);
 
+  // Initialize auth and load comments
   useEffect(() => {
     const auth = getAuth();
-    const unsubscribe = auth.onAuthStateChanged((user) => {
+    const unsubscribe = auth.onAuthStateChanged(async (user) => {
       setCurrentUser(user);
       setLoading(false);
+      
+      // Load comments after auth state is determined
+      if (filterTag) {
+        await fetchComments(filterTag);
+      }
     });
+
     return () => unsubscribe();
   }, []);
 
-  useEffect(() => {
-    if (filterTag) {
-      fetchComments(filterTag);
-    }
-  }, [filterTag]);
-
-  const fetchComments = async (buildingAcronym) => {
+  // Load comments when filter changes
+  const fetchComments = async () => {
     try {
-      const response = await fetch(`/api/getBuildingComments/${buildingAcronym}`);
+      const response = await fetch(`/api/getBuildingComments/${filterTag}`);
+      
+      // Add response debugging
+      console.log('Raw response:', response);
       const data = await response.json();
-      if (response.ok) {
-        setComments(data.comments);
-      } else {
-        console.error('Error fetching comments:', data.error);
-      }
+      console.log('Parsed data:', data);
+      
+      if (!response.ok) throw new Error(data.error || 'Failed to fetch');
+      
+      // Ensure proper data structure
+      const receivedComments = Array.isArray(data.comments) ? data.comments : [];
+      console.log('Comments to set:', receivedComments);
+      
+      setComments(receivedComments);
     } catch (error) {
-      console.error('Error fetching comments:', error);
+      console.error('Fetch error:', error);
+      setComments([]); // Reset on error
     }
   };
+  
+  // Add this useEffect
+  useEffect(() => {
+    if (!comments.length && filterTag) {
+      fetchComments();
+    }
+  }, []);
+  
+  useEffect(() => {
+    if (filterTag) {
+      fetchComments();
+    }
+  }, [filterTag, currentUser?.uid]); // Add currentUser to dependencies
 
   const handleAddComment = async () => {
     if (!currentUser) {
-      alert('Please sign in to post comments');
+      showSnackbar('Please sign in to post comments', 'warning');
       return;
     }
     
@@ -73,8 +126,7 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
         
         if (response.ok) {
           const data = await response.json();
-          // Add the new comment to the local state
-          setComments([{
+          const newCommentObj = {
             commentId: data.commentId,
             buildingAcronym: selectedTag,
             userId: currentUser.uid,
@@ -82,30 +134,135 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
             userDisplayName: data.userDisplayName,
             heading: newHeading,
             comment: newComment,
-            createdAt: new Date().toISOString()
-          }, ...comments]);
+            createdAt: new Date().toISOString(),
+            updatedAt: null
+          };
           
+          setComments([newCommentObj, ...comments]);
           setNewHeading("");
           setNewComment("");
           setSelectedTag("");
+          showSnackbar('Comment added successfully', 'success');
         } else {
           const errorData = await response.json();
           console.error('Error adding comment:', errorData.error);
-          alert('Failed to add comment');
+          showSnackbar('Failed to add comment', 'error');
         }
       } catch (error) {
         console.error('Error adding comment:', error);
-        alert('Failed to add comment');
+        showSnackbar('Failed to add comment', 'error');
       }
     }
   };
 
-  const handleFilterChange = (event) => {
-    setFilterTag(event.target.value);
+  const confirmDelete = (commentId) => {
+    setCommentToDelete(commentId);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteComment = async () => {
+    if (!currentUser || !commentToDelete) {
+      setDeleteDialogOpen(false);
+      return;
+    }
+    
+    try {
+      const token = await currentUser.getIdToken();
+      const response = await fetch(`/api/deleteBuildingComment/${commentToDelete}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (response.ok) {
+        setComments(comments.filter(comment => comment.commentId !== commentToDelete));
+        showSnackbar('Comment deleted successfully', 'success');
+      } else {
+        const errorData = await response.json();
+        console.error('Error deleting comment:', errorData.error);
+        showSnackbar('Failed to delete comment', 'error');
+      }
+    } catch (error) {
+      console.error('Error deleting comment:', error);
+      showSnackbar('Failed to delete comment', 'error');
+    } finally {
+      setDeleteDialogOpen(false);
+      setCommentToDelete(null);
+    }
+  };
+
+  const startEditing = (comment) => {
+    setEditingCommentId(comment.commentId);
+    setEditHeading(comment.heading);
+    setEditComment(comment.comment);
+  };
+
+  const cancelEditing = () => {
+    setEditingCommentId(null);
+    setEditHeading("");
+    setEditComment("");
+  };
+
+  const handleUpdateComment = async () => {
+    if (!currentUser || !editingCommentId) return;
+    
+    try {
+      const token = await currentUser.getIdToken();
+      const response = await fetch(`/api/updateBuildingComment/${editingCommentId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          heading: editHeading,
+          comment: editComment
+        })
+      });
+      
+      if (response.ok) {
+        setComments(comments.map(comment => 
+          comment.commentId === editingCommentId 
+            ? { 
+                ...comment, 
+                heading: editHeading, 
+                comment: editComment,
+                updatedAt: new Date().toISOString()
+              }
+            : comment
+        ));
+        cancelEditing();
+        showSnackbar('Comment updated successfully', 'success');
+      } else {
+        const errorData = await response.json();
+        console.error('Error updating comment:', errorData.error);
+        showSnackbar('Failed to update comment', 'error');
+      }
+    } catch (error) {
+      console.error('Error updating comment:', error);
+      showSnackbar('Failed to update comment', 'error');
+    }
+  };
+
+  const showSnackbar = (message, severity) => {
+    setSnackbar({
+      open: true,
+      message,
+      severity
+    });
+  };
+
+  const handleCloseSnackbar = () => {
+    setSnackbar(prev => ({ ...prev, open: false }));
   };
 
   if (loading) {
-    return <div>Loading...</div>;
+    return (
+      <Grid container justifyContent="center" alignItems="center" style={{ height: '100vh' }}>
+        <CircularProgress />
+      </Grid>
+    );
   }
 
   return (
@@ -126,12 +283,11 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
               Comments
             </Typography>
 
-            {/* Filter Section */}
             <FormControl fullWidth style={{ marginBottom: "16px" }}>
               <InputLabel>Filter by Building</InputLabel>
               <Select
                 value={filterTag}
-                onChange={handleFilterChange}
+                onChange={(e) => setFilterTag(e.target.value)}
                 label="Filter by Building"
               >
                 <MenuItem value="">All Buildings</MenuItem>
@@ -143,32 +299,94 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
               </Select>
             </FormControl>
 
-            {/* Display Comments */}
-            <div style={{ flexGrow: 1, overflowY: "auto" }}>
-              {comments.length === 0 ? (
-                <Typography color="textSecondary">No comments yet.</Typography>
+            <div style={{ flexGrow: 1, overflowY: "auto", marginBottom: "16px" }}>
+              {isFetching && comments.length === 0 ? (
+                <Grid container justifyContent="center" style={{ padding: '20px' }}>
+                  <CircularProgress />
+                </Grid>
+              ) : comments.length === 0 ? (
+                <Typography color="textSecondary">
+                  {filterTag ? "No comments for this building yet." : "Select a building to view comments."}
+                </Typography>
               ) : (
                 comments.map((comment) => (
                   <Paper key={comment.commentId} style={{ padding: "8px", marginBottom: "8px" }}>
-                    <Typography variant="subtitle1" fontWeight="bold">
-                      {comment.heading}
-                    </Typography>
-                    <Typography>{comment.comment}</Typography>
-                    <Typography variant="body2" color="textSecondary">
-                      Posted by: {comment.userDisplayName}
-                    </Typography>
-                    <Typography variant="caption" color="textSecondary">
-                      {new Date(comment.createdAt).toLocaleString()}
-                    </Typography>
-                    <Typography variant="caption" display="block" color="textSecondary">
-                      Tagged with: {buildingData[comment.buildingAcronym]?.name || "Unknown"}
-                    </Typography>
+                    {editingCommentId === comment.commentId ? (
+                      <div>
+                        <TextField
+                          fullWidth
+                          variant="outlined"
+                          value={editHeading}
+                          onChange={(e) => setEditHeading(e.target.value)}
+                          style={{ marginBottom: "8px" }}
+                        />
+                        <TextField
+                          fullWidth
+                          variant="outlined"
+                          value={editComment}
+                          onChange={(e) => setEditComment(e.target.value)}
+                          multiline
+                          rows={4}
+                          style={{ marginBottom: "8px" }}
+                        />
+                        <Button
+                          variant="contained"
+                          color="primary"
+                          onClick={handleUpdateComment}
+                          style={{ marginRight: "8px" }}
+                          disabled={!editHeading || !editComment}
+                        >
+                          Save
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          onClick={cancelEditing}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    ) : (
+                      <div>
+                        <Typography variant="subtitle1" fontWeight="bold">
+                          {comment.heading}
+                        </Typography>
+                        <Typography>{comment.comment}</Typography>
+                        <Typography variant="body2" color="textSecondary">
+                          Posted by: {comment.userDisplayName}
+                        </Typography>
+                        <Typography variant="caption" color="textSecondary">
+                          {new Date(comment.createdAt).toLocaleString()}
+                          {comment.updatedAt && (
+                            <span> (edited {new Date(comment.updatedAt).toLocaleString()})</span>
+                          )}
+                        </Typography>
+                        <Typography variant="caption" display="block" color="textSecondary">
+                          Tagged with: {buildingData[comment.buildingAcronym]?.name || "Unknown"}
+                        </Typography>
+                        
+                        {currentUser && currentUser.uid === comment.userId && (
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
+                            <IconButton
+                              size="small"
+                              onClick={() => startEditing(comment)}
+                            >
+                              <Edit fontSize="small" />
+                            </IconButton>
+                            <IconButton
+                              size="small"
+                              onClick={() => confirmDelete(comment.commentId)}
+                            >
+                              <Delete fontSize="small" />
+                            </IconButton>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </Paper>
                 ))
               )}
             </div>
 
-            {/* Add Comment Section */}
             {currentUser ? (
               <div>
                 <TextField
@@ -221,6 +439,33 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
           </Paper>
         </Grid>
       )}
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+      >
+        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+      >
+        <DialogTitle>Delete Comment</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete this comment? This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+          <Button onClick={handleDeleteComment} color="error">Delete</Button>
+        </DialogActions>
+      </Dialog>
     </Grid>
   );
 };
