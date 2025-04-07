@@ -166,46 +166,58 @@ app.get('/api/getBuildingComments/:buildingAcronym', async (req, res) => {
     }
   });
 
-app.post('/api/addBuildingComment', verifyToken, async (req, res) => {
-  const { buildingAcronym, heading, comment } = req.body;
-  const { uid, email, name } = req.user;
-
-  if (!buildingAcronym || !heading || !comment) {
-    return res.status(400).json({
-      success: false,
-      error: 'Missing required fields'
-    });
-  }
-
-  try {
-    const userDoc = await db.collection('users').doc(uid).get();
-    const userData = userDoc.exists ? userDoc.data() : {};
-    
-    const username = userData.username || email;
-    const userDisplayName = userData.displayName || name || email;
-
-    const sql = `
-      INSERT INTO BuildingComments (
-        buildingAcronym,
-        userId,
-        username,
-        userDisplayName,
-        heading,
-        comment
-      ) VALUES (?, ?, ?, ?, ?, ?)
-    `;
-
-    pool.query(sql, [buildingAcronym, uid, username, userDisplayName, heading, comment], (error, results) => {
-      if (error) {
-        console.error('Database error:', error);
-        return res.status(500).json({
-          success: false,
-          error: 'Failed to add comment'
+  app.post('/api/addBuildingComment', verifyToken, async (req, res) => {
+    const { buildingAcronym, heading, comment } = req.body;
+    const { uid, email, name } = req.user;
+  
+    if (!buildingAcronym || !heading || !comment) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required fields'
+      });
+    }
+  
+    try {
+      const userDoc = await db.collection('users').doc(uid).get();
+      const userData = userDoc.exists ? userDoc.data() : {};
+      
+      const username = userData.username || email;
+      const userDisplayName = userData.displayName || name || email;
+  
+      const sql = `
+        INSERT INTO BuildingComments (
+          buildingAcronym,
+          userId,
+          username,
+          userDisplayName,
+          heading,
+          comment
+        ) VALUES (?, ?, ?, ?, ?, ?)
+      `;
+  
+      pool.query(sql, [buildingAcronym, uid, username, userDisplayName, heading, comment], (error, results) => {
+        if (error) {
+          console.error('❌ Database error:', error);
+          return res.status(500).json({
+            success: false,
+            error: 'Failed to add comment'
+          });
+        }
+  
+        res.status(200).json({
+          success: true,
+          message: 'Comment added successfully',
+          results
         });
-      }
-      res.send({ comments: results });
-      connection.end();
-    });
+      });
+  
+    } catch (err) {
+      console.error('❌ Unexpected server error:', err);
+      res.status(500).json({
+        success: false,
+        error: 'Unexpected server error'
+      });
+    }
   });
   
   // Add a new comment (protected route)
