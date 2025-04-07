@@ -129,6 +129,15 @@ const GroupStudy = () => {
     );
   });
 
+  if (!userData) {
+    return (
+      <div>
+        <Typography variant="h4" gutterBottom>
+          You must be logged in to an account to access the Group Study page.
+        </Typography>
+      </div>
+    )}
+
   return (
     <div>
       <Typography variant="h4" align="center" color="primary" gutterBottom>
