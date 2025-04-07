@@ -6,7 +6,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import bodyParser from "body-parser";
 import cors from "cors";
-import { adminAuth } from './firebaseAdmin.js';
+import { adminAuth } from './firebaseAdmin.mjs';
 import { getFirestore } from 'firebase-admin/firestore';
 
 
@@ -193,6 +193,7 @@ app.get('/api/getBuildingComments/:buildingAcronym', (req, res) => {
   });
 
 app.post("/api/getBuildingGeocodes", (req, res) => {
+    console.log("Getbuildnggeocodes working!!!")
     let connection = mysql.createConnection(config);
 
     // Join buildings with building_geocodes using matching acronyms
