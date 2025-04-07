@@ -1,288 +1,432 @@
 import mysql from "mysql";
 import config from "./config.js";
-import fetch from "node-fetch";
 import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 import bodyParser from "body-parser";
 import cors from "cors";
-import { adminAuth } from './firebaseAdmin.js';
-import { getFirestore } from 'firebase-admin/firestore';
-
+import admin from "firebase-admin";
+import { getFirestore } from "firebase-admin/firestore";
+import serviceAccount from './serviceAccountKey.json' with { type: 'json' };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 const port = process.env.PORT || 5001;
+
+// Middleware setup
 app.use(bodyParser.json({ limit: "50mb" }));
-app.use(bodyParser.urlencoded({ limit: "50mb", extended: true }));
+app.use(bodyParser.urlencoded({ extended: true, limit: "50mb" }));
+app.use(cors({
+  origin: process.env.CORS_ORIGIN || '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE']
+}));
 
 app.use(express.static(path.join(__dirname, "client/build")));
-app.use(cors());
 
-app.post("/api/loadUserSettings", (req, res) => {
-    let connection = mysql.createConnection(config);
-    let userID = req.body.userID;
-    let sql = `SELECT mode FROM user WHERE userID = ?`;
-    console.log(sql);
-    let data = [userID];
-    console.log(data);
+// Initialize Firebase Admin
+if (!admin.apps.length) {
+  admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount),
+    databaseURL: process.env.FIREBASE_DATABASE_URL
+  });
+}
 
-    connection.query(sql, data, (error, results, fields) => {
-        if (error) {
-            return console.error(error.message);
-        }
-        let string = JSON.stringify(results);
-        res.send({ express: string });
-    });
-    connection.end();
-});
+const db = getFirestore();
 
-app.post("/api/getBuildingInfo", (req, res) => {
-    let connection = mysql.createConnection(config);
-    const sql = `
-      SELECT 
-        b.acronym,
-        b.name,
-        b.faculty,
-        b.pictureLink,
-        (
-          SELECT JSON_ARRAYAGG(bf.feature)
-          FROM building_features bf
-          WHERE bf.building_acronym = b.acronym
-        ) AS features,
-        (
-          SELECT JSON_ARRAYAGG(
-            JSON_OBJECT(
-              'id', f.id,
-              'floor_number', f.floor_number,
-              'floor_name', f.floor_name,
-              'floor_path', f.floor_path,
-              'floorplan_link', f.floorplan_link  -- ✅ Fetches the floor plan link
-            )
-          )
-          FROM building_floors f
-          WHERE f.building_acronym = b.acronym
-        ) AS floors
-      FROM buildings b;
-    `;
-
-    connection.query(sql, (error, results) => {
-        if (error) {
-            console.error("Error fetching building info:", error.message);
-            return res.status(500).send({ error: error.message });
-        }
-
-        // Parse the JSON aggregated columns into usable arrays
-        const parsedResults = results.map((row) => {
-            if (typeof row.features === "string") {
-                try {
-                    row.features = JSON.parse(row.features);
-                } catch (e) {
-                    row.features = [];
-                }
-            }
-            if (typeof row.floors === "string") {
-                try {
-                    row.floors = JSON.parse(row.floors);
-                } catch (e) {
-                    row.floors = [];
-                }
-            }
-            return row;
-        });
-
-        res.send({ buildings: parsedResults });
-    });
-
-    connection.end();
+// Create MySQL connection pool
+const pool = mysql.createPool({
+  ...config,
+  connectionLimit: 10,
+  waitForConnections: true,
+  queueLimit: 0
 });
 
 // Middleware to verify Firebase token
 const verifyToken = async (req, res, next) => {
-    const token = req.headers.authorization?.split('Bearer ')[1];
-    if (!token) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
+  const token = req.headers.authorization?.split('Bearer ')[1];
   
-    try {
-      const decodedToken = await adminAuth.verifyIdToken(token);
-      req.user = decodedToken;
-      next();
-    } catch (error) {
-      console.error('Error verifying token:', error);
-      res.status(401).json({ error: 'Unauthorized' });
-    }
-  };
-
-// Get comments for a building
-app.get('/api/getBuildingComments/:buildingAcronym', (req, res) => {
-    const { buildingAcronym } = req.params;
-    const connection = mysql.createConnection(config);
-  
-    const sql = `
-      SELECT 
-        c.commentId,
-        c.buildingAcronym,
-        c.userId,
-        c.username,
-        c.userDisplayName,
-        c.heading,
-        c.comment,
-        c.createdAt
-      FROM BuildingComments c
-      WHERE c.buildingAcronym = ?
-      ORDER BY c.createdAt DESC
-    `;
-  
-    connection.query(sql, [buildingAcronym], (error, results) => {
-      if (error) {
-        console.error('Error fetching comments:', error.message);
-        return res.status(500).send({ error: error.message });
-      }
-      res.send({ comments: results });
-      connection.end();
+  if (!token) {
+    return res.status(401).json({ 
+      success: false,
+      error: 'Authorization token required' 
     });
+  }
+
+  try {
+    const decodedToken = await admin.auth().verifyIdToken(token);
+    req.user = {
+      uid: decodedToken.uid,
+      email: decodedToken.email || null,
+      name: decodedToken.name || null
+    };
+    next();
+  } catch (error) {
+    console.error('Token verification error:', error);
+    return res.status(401).json({ 
+      success: false,
+      error: 'Invalid or expired token' 
+    });
+  }
+};
+
+// User settings endpoints
+app.post("/api/loadUserSettings", (req, res) => {
+  const { userID } = req.body;
+  const sql = `SELECT mode FROM user WHERE userID = ?`;
+  
+  pool.query(sql, [userID], (error, results) => {
+    if (error) {
+      console.error(error.message);
+      return res.status(500).send({ error: error.message });
+    }
+    res.send({ express: JSON.stringify(results) });
   });
-  
-  // Add a new comment (protected route)
-  app.post('/api/addBuildingComment', verifyToken, async (req, res) => {
-    const { buildingAcronym, heading, comment } = req.body;
-    const { uid: userId, name, email } = req.user;
-    
-
-    try {
-        const db = getFirestore();
-        const userSnapshot = await db.collection('users').doc(userId).get();
-        const userData = userSnapshot.exists ? userSnapshot.data() : null;
-        
-        const username = userData?.username || email;
-        const userDisplayName = name || username;
-    
-
-    if (!buildingAcronym || !heading || !comment) {
-      return res.status(400).json({ error: 'Missing required fields' });
-    }
-  
-    const connection = mysql.createConnection(config);
-    const sql = `
-      INSERT INTO BuildingComments 
-        (buildingAcronym, userId, username, userDisplayName, heading, comment)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `;
-    const data = [buildingAcronym, userId, username, userDisplayName, heading, comment];
-  
-    connection.query(sql, data, (error, results) => {
-      if (error) {
-        console.error('Error adding comment:', error.message);
-        return res.status(500).json({ error: error.message });
-      }
-      res.status(201).json({ 
-        message: 'Comment added successfully',
-        commentId: results.insertId,
-        username,
-        userDisplayName
-      });
-      connection.end();
-    });
-    } catch {
-        console.error("Failed to retrieve user from Firestore:", err.message);
-        res.status(500).json({ error: "Failed to fetch user profile" });
-    }
-  });
-
-app.post("/api/getBuildingGeocodes", (req, res) => {
-    let connection = mysql.createConnection(config);
-
-    // Join buildings with building_geocodes using matching acronyms
-    const sql = `
-      SELECT 
-        b.name AS buildingName,
-        b.acronym AS buildingAcronym,
-        b.faculty AS faculty,
-        g.latitude,
-        g.longitude,
-        g.path
-      FROM buildings b
-      JOIN building_geocodes g 
-        ON b.acronym = g.building_acronym
-    `;
-
-    connection.query(sql, (error, results, fields) => {
-        if (error) {
-            console.error(error.message);
-            return res.status(500).send({ error: error.message });
-        }
-
-        // Transform each row into a marker object
-        const markers = results.map((row) => ({
-            buildingName: row.buildingName,
-            buildingAcronym: row.buildingAcronym,
-            faculty: row.faculty,
-            geocode: [parseFloat(row.latitude), parseFloat(row.longitude)],
-            popUp: row.buildingAcronym,
-            path: row.path,
-        }));
-
-        res.send({ markers });
-    });
-
-    connection.end();
 });
 
-// New endpoint to create a user in the SQL Users table
-app.post("/api/createUser", (req, res) => {
-    let connection = mysql.createConnection(config);
-    const { firstName, username, email } = req.body;
+// Building info endpoints
+app.post("/api/getBuildingInfo", (req, res) => {
+  const sql = `
+    SELECT 
+      b.acronym,
+      b.name,
+      b.faculty,
+      b.pictureLink,
+      (
+        SELECT JSON_ARRAYAGG(bf.feature)
+        FROM building_features bf
+        WHERE bf.building_acronym = b.acronym
+      ) AS features,
+      (
+        SELECT JSON_ARRAYAGG(
+          JSON_OBJECT(
+            'id', f.id,
+            'floor_number', f.floor_number,
+            'floor_name', f.floor_name,
+            'floor_path', f.floor_path,
+            'floorplan_link', f.floorplan_link
+          )
+        )
+        FROM building_floors f
+        WHERE f.building_acronym = b.acronym
+      ) AS floors
+    FROM buildings b;
+  `;
 
-    // Validate required fields
-    if (!firstName || !username || !email) {
-        return res.status(400).send({ error: "Missing required fields" });
+  pool.query(sql, (error, results) => {
+    if (error) {
+      console.error("Error fetching building info:", error.message);
+      return res.status(500).send({ error: error.message });
     }
 
-    // SQL to insert a new user into the Users table
+    const parsedResults = results.map((row) => {
+      if (typeof row.features === "string") {
+        try {
+          row.features = JSON.parse(row.features);
+        } catch (e) {
+          row.features = [];
+        }
+      }
+      if (typeof row.floors === "string") {
+        try {
+          row.floors = JSON.parse(row.floors);
+        } catch (e) {
+          row.floors = [];
+        }
+      }
+      return row;
+    });
+
+    res.send({ buildings: parsedResults });
+  });
+});
+
+// Comment endpoints
+app.get('/api/getBuildingComments/:buildingAcronym', async (req, res) => {
+    const { buildingAcronym } = req.params;
+    
+    try {
+      // For mysql2/promise:
+      const [rows] = await pool.query(
+        `SELECT * FROM BuildingComments 
+         WHERE buildingAcronym = ? 
+         ORDER BY createdAt DESC`,
+        [buildingAcronym]
+      );
+      
+      res.status(200).json({ comments: rows });
+      
+    } catch (error) {
+      console.error('Database error:', error);
+      res.status(500).json({ 
+        error: 'Failed to fetch comments',
+        details: error.message 
+      });
+    }
+  });
+
+app.post('/api/addBuildingComment', verifyToken, async (req, res) => {
+  const { buildingAcronym, heading, comment } = req.body;
+  const { uid, email, name } = req.user;
+
+  if (!buildingAcronym || !heading || !comment) {
+    return res.status(400).json({
+      success: false,
+      error: 'Missing required fields'
+    });
+  }
+
+  try {
+    const userDoc = await db.collection('users').doc(uid).get();
+    const userData = userDoc.exists ? userDoc.data() : {};
+    
+    const username = userData.username || email;
+    const userDisplayName = userData.displayName || name || email;
+
     const sql = `
+      INSERT INTO BuildingComments (
+        buildingAcronym,
+        userId,
+        username,
+        userDisplayName,
+        heading,
+        comment
+      ) VALUES (?, ?, ?, ?, ?, ?)
+    `;
+
+    pool.query(sql, [buildingAcronym, uid, username, userDisplayName, heading, comment], (error, results) => {
+      if (error) {
+        console.error('Database error:', error);
+        return res.status(500).json({
+          success: false,
+          error: 'Failed to add comment'
+        });
+      }
+
+      res.status(201).json({
+        success: true,
+        message: 'Comment added successfully',
+        commentId: results.insertId,
+        userDisplayName
+      });
+    });
+  } catch (error) {
+    console.error('Server error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Internal server error'
+    });
+  }
+});
+
+app.put('/api/updateBuildingComment/:commentId', verifyToken, async (req, res) => {
+  const { commentId } = req.params;
+  const { heading, comment } = req.body;
+  const { uid } = req.user;
+
+  if (!commentId || !heading || !comment) {
+    return res.status(400).json({
+      success: false,
+      error: 'Missing required fields'
+    });
+  }
+
+  try {
+    const checkSql = 'SELECT userId FROM BuildingComments WHERE commentId = ?';
+    
+    pool.query(checkSql, [commentId], (error, results) => {
+      if (error) {
+        console.error('Database error:', error);
+        return res.status(500).json({
+          success: false,
+          error: 'Failed to verify comment ownership'
+        });
+      }
+
+      if (results.length === 0) {
+        return res.status(404).json({
+          success: false,
+          error: 'Comment not found'
+        });
+      }
+
+      if (results[0].userId !== uid) {
+        return res.status(403).json({
+          success: false,
+          error: 'Not authorized to edit this comment'
+        });
+      }
+
+      const updateSql = `
+        UPDATE BuildingComments 
+        SET heading = ?, comment = ?, updatedAt = NOW()
+        WHERE commentId = ?
+      `;
+
+      pool.query(updateSql, [heading, comment, commentId], (error) => {
+        if (error) {
+          console.error('Database error:', error);
+          return res.status(500).json({
+            success: false,
+            error: 'Failed to update comment'
+          });
+        }
+
+        res.status(200).json({
+          success: true,
+          message: 'Comment updated successfully'
+        });
+      });
+    });
+  } catch (error) {
+    console.error('Server error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Internal server error'
+    });
+  }
+});
+
+app.delete('/api/deleteBuildingComment/:commentId', verifyToken, async (req, res) => {
+  const { commentId } = req.params;
+  const { uid } = req.user;
+
+  if (!commentId) {
+    return res.status(400).json({
+      success: false,
+      error: 'Comment ID is required'
+    });
+  }
+
+  try {
+    const checkSql = 'SELECT userId FROM BuildingComments WHERE commentId = ?';
+    
+    pool.query(checkSql, [commentId], (error, results) => {
+      if (error) {
+        console.error('Database error:', error);
+        return res.status(500).json({
+          success: false,
+          error: 'Failed to verify comment ownership'
+        });
+      }
+
+      if (results.length === 0) {
+        return res.status(404).json({
+          success: false,
+          error: 'Comment not found'
+        });
+      }
+
+      if (results[0].userId !== uid) {
+        return res.status(403).json({
+          success: false,
+          error: 'Not authorized to delete this comment'
+        });
+      }
+
+      const deleteSql = 'DELETE FROM BuildingComments WHERE commentId = ?';
+      
+      pool.query(deleteSql, [commentId], (error) => {
+        if (error) {
+          console.error('Database error:', error);
+          return res.status(500).json({
+            success: false,
+            error: 'Failed to delete comment'
+          });
+        }
+
+        res.status(200).json({
+          success: true,
+          message: 'Comment deleted successfully'
+        });
+      });
+    });
+  } catch (error) {
+    console.error('Server error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Internal server error'
+    });
+  }
+});
+
+// Building geocodes endpoint
+app.post("/api/getBuildingGeocodes", (req, res) => {
+  const sql = `
+    SELECT 
+      b.name AS buildingName,
+      b.acronym AS buildingAcronym,
+      b.faculty AS faculty,
+      g.latitude,
+      g.longitude,
+      g.path
+    FROM buildings b
+    JOIN building_geocodes g 
+      ON b.acronym = g.building_acronym
+  `;
+
+  pool.query(sql, (error, results) => {
+    if (error) {
+      console.error(error.message);
+      return res.status(500).send({ error: error.message });
+    }
+
+    const markers = results.map((row) => ({
+      buildingName: row.buildingName,
+      buildingAcronym: row.buildingAcronym,
+      faculty: row.faculty,
+      geocode: [parseFloat(row.latitude), parseFloat(row.longitude)],
+      popUp: row.buildingAcronym,
+      path: row.path,
+    }));
+
+    res.send({ markers });
+  });
+});
+
+// User management endpoints
+app.post("/api/createUser", (req, res) => {
+  const { firstName, username, email } = req.body;
+
+  if (!firstName || !username || !email) {
+    return res.status(400).send({ error: "Missing required fields" });
+  }
+
+  const sql = `
     INSERT INTO Users (Name, UserName, Email, AccountCreated)
     VALUES (?, ?, ?, NOW())
   `;
-    let data = [firstName, username, email];
 
-    connection.query(sql, data, (error, results, fields) => {
-        if (error) {
-            console.error("Database insertion error:", error.message);
-            return res.status(500).send({ error: error.message });
-        }
-        res.send({ message: "User inserted successfully", id: results.insertId });
-    });
-
-    connection.end();
+  pool.query(sql, [firstName, username, email], (error, results) => {
+    if (error) {
+      console.error("Database insertion error:", error.message);
+      return res.status(500).send({ error: error.message });
+    }
+    res.send({ message: "User inserted successfully", id: results.insertId });
+  });
 });
 
 app.post("/api/deleteUser", (req, res) => {
-    const { email } = req.body;
+  const { email } = req.body;
 
-    console.log("we made it", req.body);
+  if (!email) {
+    return res.status(400).json({ error: "Email is required" });
+  }
 
-    if (!email) {
-        return res.status(400).json({ error: "Email is required" });
+  const sql = "DELETE FROM Users WHERE email = ?";
+  pool.query(sql, [email], (error, result) => {
+    if (error) {
+      console.error("Error deleting user:", error);
+      return res.status(500).json({ error: "Failed to delete user" });
     }
 
-    let connection = mysql.createConnection(config);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: "User not found" });
+    }
 
-    const sql = "DELETE FROM Users WHERE email = ?";
-    connection.query(sql, [email], (err, result) => {
-        if (err) {
-            console.error("Error deleting user:", err);
-            return res.status(500).json({ error: "Failed to delete from MySQL database" });
-        }
-
-        if (result.affectedRows === 0) {
-            return res.status(404).json({ error: "User not found in MySQL database" });
-        }
-
-        res.json({ message: "User deleted from MySQL successfully" });
-    });
+    res.json({ message: "User deleted successfully" });
+  });
 });
 
 app.post("/api/createAddedItem", (req, res) => {

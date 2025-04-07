@@ -1,7 +1,10 @@
 // firebaseAdmin.js
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import serviceAccount from './serviceAccountKey.json' assert { type: 'json' };
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const serviceAccount = require('./serviceAccountKey.json');
+
 
 // Use default credentials if running on Firebase Hosting or Google Cloud
 // If running locally, use a service account instead:
