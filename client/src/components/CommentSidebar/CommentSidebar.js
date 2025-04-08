@@ -24,10 +24,21 @@ import { withFirebase } from '../Firebase/context';
 import { getAuth } from 'firebase/auth';
 
 const buildingData = {
-  PAC: { acronym: "PAC", name: "Physical Activities Complex" },
-  MC: { acronym: "MC", name: "Mathematics and Computer" },
-  SCH: { acronym: "SCH", name: "South Campus Hall" },
+  AL: { acronym: "AL", name: "Arts Lecture Hall" },
+  BMH: { acronym: "BMH", name: "B.C. Matthews Hall" },
+  C2: { acronym: "C2", name: "Chemistry 2" },
+  DC: { acronym: "DC", name: "Davis Centre" },
+  Dp: { acronym: "DP", name: "Dana Porter Library" },
+  E5: { acronym: "E5", name: "Engineering 5" },
+  E6: { acronym: "E6", name: "Engineering 6" },
+  E7: { acronym: "E7", name: "Engineering 7" },
+  EIT: { acronym: "EIT", name: "Centre for Environmental & Information Technology" },
   HH: { acronym: "HH", name: "Hagey Hall" },
+  MC: { acronym: "MC", name: "Mathematics and Computer" },
+  PAC: { acronym: "PAC", name: "Physical Activities Complex"},
+  SCH: { acronym: "SCH", name: "South Campus Hall" },
+  STC: { acronym: "STC", name: "Science Teaching Complex" },
+  TC: { acronym: "TC", name: "William M. Tatham Centre" },
 };
 
 const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
@@ -205,8 +216,10 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
   };
 
   const handleUpdateComment = async () => {
+    console.log("update")
     if (!currentUser || !editingCommentId) return;
     
+    console.log("made it past")
     try {
       const token = await currentUser.getIdToken();
       const response = await fetch(`/api/updateBuildingComment/${editingCommentId}`, {
@@ -289,6 +302,9 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
                 value={filterTag}
                 onChange={(e) => setFilterTag(e.target.value)}
                 label="Filter by Building"
+                MenuProps={{
+                  PaperProps: {style: {maxHeight: 300}}
+                }}
               >
                 <MenuItem value="">All Buildings</MenuItem>
                 {Object.keys(buildingData).map((acronym) => (
