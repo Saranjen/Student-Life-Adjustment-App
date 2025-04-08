@@ -182,7 +182,7 @@ app.get('/api/getBuildingComments/:buildingAcronym', async (req, res) => {
       const userData = userDoc.exists ? userDoc.data() : {};
       
       const username = userData.username || email;
-      const userDisplayName = userData.displayName || name || email;
+      const userDisplayName = userData.username || name || email;
   
       const sql = `
         INSERT INTO BuildingComments (
@@ -207,7 +207,9 @@ app.get('/api/getBuildingComments/:buildingAcronym', async (req, res) => {
         res.status(200).json({
           success: true,
           message: 'Comment added successfully',
-          results
+          username,
+          userDisplayName,
+          commentId: results.insertId
         });
       });
   
@@ -266,6 +268,69 @@ app.get('/api/getBuildingComments/:buildingAcronym', async (req, res) => {
     }
   });
 
+  app.put('/api/updateBuildingComment/:commentId', verifyToken, (req, res) => {
+    const { commentId } = req.params;
+    const { heading, comment } = req.body;
+  
+    if (!heading || !comment) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing heading or comment'
+      });
+    }
+  
+    const sql = `
+      UPDATE BuildingComments
+      SET heading = ?, comment = ?, updatedAt = NOW()
+      WHERE commentId = ?
+    `;
+  
+    pool.query(sql, [heading, comment, commentId], (error, result) => {
+      if (error) {
+        console.error('❌ Update error:', error.message);
+        return res.status(500).json({
+          success: false,
+          error: 'Failed to update comment'
+        });
+      }
+  
+      if (result.affectedRows === 0) {
+        return res.status(404).json({
+          success: false,
+          error: 'Comment not found'
+        });
+      }
+  
+      res.status(200).json({
+        success: true,
+        message: 'Comment updated successfully'
+      });
+    });
+  });
+
+  app.delete('/api/deleteBuildingComment/:commentId', verifyToken, (req, res) => {
+    const { commentId } = req.params;
+  
+    if (!commentId) {
+      return res.status(400).json({ error: 'Missing comment ID' });
+    }
+  
+    const sql = `DELETE FROM BuildingComments WHERE commentId = ?`;
+  
+    pool.query(sql, [commentId], (error, result) => {
+      if (error) {
+        console.error('❌ Delete error:', error.message);
+        return res.status(500).json({ error: 'Failed to delete comment' });
+      }
+  
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ error: 'Comment not found' });
+      }
+  
+      res.status(200).json({ message: 'Comment deleted successfully' });
+    });
+  });
+  
 app.post("/api/getBuildingGeocodes", (req, res) => {
     let connection = mysql.createConnection(config);
 
