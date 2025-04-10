@@ -145,25 +145,52 @@ app.post("/api/getBuildingInfo", (req, res) => {
 // Comment endpoints
 app.get('/api/getBuildingComments/:buildingAcronym', async (req, res) => {
     const { buildingAcronym } = req.params;
-    
-    try {
-      // For mysql2/promise:
-      const [rows] = await pool.query(
-        `SELECT * FROM BuildingComments 
-         WHERE buildingAcronym = ? 
-         ORDER BY createdAt DESC`,
-        [buildingAcronym]
-      );
-      
-      res.status(200).json({ comments: rows });
-      
-    } catch (error) {
-      console.error('Database error:', error);
-      res.status(500).json({ 
-        error: 'Failed to fetch comments',
-        details: error.message 
+
+  const connection = mysql.createConnection(config);
+
+  const sql = `
+    SELECT commentId, buildingAcronym, userId, username, userDisplayName,
+           heading, comment, createdAt, updatedAt
+    FROM BuildingComments
+    WHERE buildingAcronym = ?
+    ORDER BY createdAt DESC
+  `;
+
+  connection.query(sql, [buildingAcronym], (err, results) => {
+    if (err) {
+      console.error("Error fetching comments:", err.message);
+      return res.status(500).json({
+        error: "Failed to fetch comments",
+        details: err.message
       });
     }
+
+    res.status(200).json({ comments: results });
+  });
+
+  connection.end();
+  });
+
+  app.get('/api/getAllBuildingComments', (req, res) => {
+    const connection = mysql.createConnection(config);
+  
+    const sql = `
+      SELECT commentId, buildingAcronym, userId, username, userDisplayName,
+             heading, comment, createdAt, updatedAt
+      FROM BuildingComments
+      ORDER BY createdAt DESC
+    `;
+  
+    connection.query(sql, (err, results) => {
+      if (err) {
+        console.error("Error fetching all comments:", err.message);
+        return res.status(500).json({ error: "Failed to fetch comments" });
+      }
+  
+      res.status(200).json({ comments: results });
+    });
+  
+    connection.end();
   });
 
   app.post('/api/addBuildingComment', verifyToken, async (req, res) => {
@@ -181,7 +208,7 @@ app.get('/api/getBuildingComments/:buildingAcronym', async (req, res) => {
       const userDoc = await db.collection('users').doc(uid).get();
       const userData = userDoc.exists ? userDoc.data() : {};
       
-      const username = userData.username || email;
+      const username = userData.email || email;
       const userDisplayName = userData.username || name || email;
   
       const sql = `

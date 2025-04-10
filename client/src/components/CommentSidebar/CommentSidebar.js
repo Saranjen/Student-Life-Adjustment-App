@@ -46,7 +46,7 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
   const [newHeading, setNewHeading] = useState("");
   const [newComment, setNewComment] = useState("");
   const [selectedTag, setSelectedTag] = useState("");
-  const [filterTag, setFilterTag] = useState("");
+  const [filterTag, setFilterTag] = useState("ALL");
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [editingCommentId, setEditingCommentId] = useState(null);
@@ -79,24 +79,29 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
 
   // Load comments when filter changes
   const fetchComments = async () => {
+    console.log("Fetching comments for", filterTag);
+  
     try {
-      const response = await fetch(`/api/getBuildingComments/${filterTag}`);
-      
-      // Add response debugging
+      // Choose the correct endpoint based on filterTag
+      const endpoint = filterTag && filterTag !== "ALL"
+      ? `/api/getBuildingComments/${filterTag}`
+      : `/api/getAllBuildingComments`;
+  
+      const response = await fetch(endpoint);
+  
       console.log('Raw response:', response);
       const data = await response.json();
       console.log('Parsed data:', data);
-      
+  
       if (!response.ok) throw new Error(data.error || 'Failed to fetch');
-      
-      // Ensure proper data structure
+  
       const receivedComments = Array.isArray(data.comments) ? data.comments : [];
       console.log('Comments to set:', receivedComments);
-      
+  
       setComments(receivedComments);
     } catch (error) {
       console.error('Fetch error:', error);
-      setComments([]); // Reset on error
+      setComments([]); // Clear on error
     }
   };
   
@@ -285,7 +290,7 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
           <Paper
             elevation={3}
             style={{
-              height: "189%",
+              height: "90vh",
               padding: "16px",
               display: "flex",
               flexDirection: "column",
@@ -306,7 +311,7 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
                   PaperProps: {style: {maxHeight: 300}}
                 }}
               >
-                <MenuItem value="">All Buildings</MenuItem>
+                <MenuItem value="ALL">All Buildings</MenuItem>
                 {Object.keys(buildingData).map((acronym) => (
                   <MenuItem key={acronym} value={acronym}>
                     {buildingData[acronym].name}
@@ -322,7 +327,11 @@ const CommentSidebar = ({ onToggle, isHidden, firebase }) => {
                 </Grid>
               ) : comments.length === 0 ? (
                 <Typography color="textSecondary">
-                  {filterTag ? "No comments for this building yet." : "Select a building to view comments."}
+                  {comments.length === 0
+                  ? (filterTag === "" 
+                      ? "No comments to show across all buildings."
+                      : "No comments for this building yet.")
+                  : null}
                 </Typography>
               ) : (
                 comments.map((comment) => (
