@@ -44,12 +44,12 @@ describe('Group Study Page Tests', () => {
 
   it('filters study groups by text input (subject/title/building)', () => {
     resetFilters();
-    cy.get('[data-testid="filter-input"]').type('test');
+    cy.get('[data-testid="filter-input"]').type('mse');
     cy.get('[data-testid="study-group-card"]').each($card => {
       cy.wrap($card)
         .invoke('text')
         .then(text => {
-          expect(text.toLowerCase()).to.include('test');
+          expect(text.toLowerCase()).to.include('mse');
         });
     });
     cy.get('[data-testid="filter-input"]').clear();
