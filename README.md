@@ -8,6 +8,9 @@
 
 ## Demo Of App (Youtube Link): https://www.youtube.com/watch?v=g9-lb26qd34
 
+### Entity Diagram of MySQL Database
+<img width="800" alt="image" src="https://github.com/user-attachments/assets/8d984da4-18cd-4c70-b727-5be5fed5384a" />
+
 ## Steps to Connect to DB:
 
 1.
