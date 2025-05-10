@@ -5,6 +5,8 @@
 ### Demo Of App (Youtube Link)
 https://www.youtube.com/watch?v=g9-lb26qd34
 
+### Written Report
+https://docs.google.com/document/d/1SAYMxGfL8DBI5ajlhgqx22VDG2RwicjehQ-YidS94BQ/edit?tab=t.0
 
 ### Entity Diagram of MySQL Database:
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/8d984da4-18cd-4c70-b727-5be5fed5384a" />
