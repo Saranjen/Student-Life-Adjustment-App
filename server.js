@@ -1,3 +1,4 @@
+import "dotenv/config";
 import mysql from "mysql";
 import config from "./config.js";
 import express from "express";

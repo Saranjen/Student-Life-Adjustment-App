@@ -1,35 +1,30 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/WKF7bdtB)
+# Student Life Adjustment App
 
-# MSE 342 - Team Project
+A full-stack web app for university students—especially first years—to ease the transition from high school to campus life. It brings everyday student needs (habits, planning, community, and campus navigation) into one place.
 
-### Demo Of App (Youtube Link)
-https://www.youtube.com/watch?v=g9-lb26qd34
+## Features
 
-### Written Report
-https://docs.google.com/document/d/1SAYMxGfL8DBI5ajlhgqx22VDG2RwicjehQ-YidS94BQ/edit?tab=t.0
+- **Habit tracking** — Build routines and stay accountable as you settle into a new schedule.
+- **Study group coordination** — Organize and connect around shared courses and study sessions.
+- **Calendar planning** — Keep classes, deadlines, and events in view.
+- **Campus map** — Interactive map powered by Leaflet.js to explore locations on campus.
+- **Assistant chatbot** — GPT-powered help for common questions about using the app and student life topics.
+- **Secure access** — Firebase authentication with token-based access control so only signed-in users can use protected pages and API routes.
 
-### Entity Diagram of MySQL Database:
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/8d984da4-18cd-4c70-b727-5be5fed5384a" />
+## Tech stack
 
-### Steps to Connect to DB:
+| Layer | Technologies |
+|--------|----------------|
+| **Frontend** | React, Material UI, Leaflet.js |
+| **Backend** | Node.js, Express |
+| **Data** | MySQL |
+| **Auth & security** | Firebase (authentication, token-based API access) |
+| **AI** | GPT-powered chatbot integration |
 
-1.
+## Demo
 
-```
-eval "$(ssh-agent -s)"
-```
+**[App demo (YouTube)](https://www.youtube.com/watch?v=g9-lb26qd34)**
 
-2.
+## Written report
 
-```
-ssh-add ~/.ssh/student_ed25519
-```
-
--   the key should be the unique path you chosen from your own laptop
-
-3.
-
-```
-ssh -o ServerAliveInterval=30 -L 3306:localhost:3306 sanandar@mse-msci-245.uwaterloo.ca
-```
-
+**[Project written report (Google Docs)](https://docs.google.com/document/d/1SAYMxGfL8DBI5ajlhgqx22VDG2RwicjehQ-YidS94BQ/edit?tab=t.0)**

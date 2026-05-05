@@ -1,29 +1,26 @@
-import { StayCurrentLandscapeOutlined } from '@mui/icons-material';
 import { initializeApp } from "firebase/app";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail, updatePassword, createUserWithEmailAndPassword } from "firebase/auth";
 import { getFirestore, doc, setDoc, getDoc } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyCbaX6dge7ScwwV8tIBby2bViZYvL8WSRk",
-  authDomain: "mse-342-group-6-1cde5.firebaseapp.com",
-  projectId: "mse-342-group-6-1cde5",
-  storageBucket: "mse-342-group-6-1cde5.firebasestorage.app",
-  messagingSenderId: "956668591745",
-  appId: "1:956668591745:web:892a526b4e03caf2581780"
+  apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
+  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.REACT_APP_FIREBASE_APP_ID,
 };
 
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getFirestore(app);
-
-
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
 class Firebase {
   constructor() {
     this.auth = auth;
     this.db = db;
   }
-  
+
   // *** Auth API ***
 
   doCreateUserWithEmailAndPassword = async (email, password, firstName, username) => {
@@ -76,3 +73,5 @@ export { auth,
   doc,
   setDoc,
   getDoc };
+
+export default Firebase;
