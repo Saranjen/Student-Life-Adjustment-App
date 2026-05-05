@@ -1,10 +1,10 @@
 # Student Life Adjustment App
 
-A full-stack web app for university students—especially first years—to ease the transition from high school to campus life. It brings everyday student needs (habits, planning, community, and campus navigation) into one place.
+A full-stack web app for university students, especially first years, to ease the transition from high school to campus life. It brings everyday student needs (habits, planning, community, and campus navigation) into one place.
 
 ## Features
 
-- **Habit tracking** — Build routines and stay accountable as you settle into a new schedule.
+- **Habit tracking** - Build routines and stay accountable as you settle into a new schedule.
 - **Study group coordination** — Organize and connect around shared courses and study sessions.
 - **Calendar planning** — Keep classes, deadlines, and events in view.
 - **Campus map** — Interactive map powered by Leaflet.js to explore locations on campus.
